@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AssociaGest - Gestion des Membres, Présences & Contributions</title>
+    <!-- Chargement de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chargement de FontAwesome pour les icônes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Police Google Fonts : Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Barre de navigation supérieure -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- Logo et Titre -->
+            <div class="flex items-center gap-3">
+                <div class="bg-primary-600 text-white p-2.5 rounded-xl shadow-md shadow-primary-500/20">
+                    <i class="fa-solid fa-users-gear text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg sm:text-xl text-slate-900 leading-tight">AssociaGest</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Suivi des présences & cotisations</p>
+                </div>
+            </div>
+
+            <!-- Actions globales et Devise -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Sélecteur de devise -->
+                <div class="flex items-center bg-slate-100 rounded-xl px-2.5 py-1.5 border border-slate-200">
+                    <i class="fa-solid fa-coins text-slate-500 text-xs mr-1.5"></i>
+                    <select id="currencySelect" onchange="changeCurrency(this.value)" class="bg-transparent text-xs sm:text-sm font-medium text-slate-700 focus:outline-none cursor-pointer">
+                        <option value="FCFA">FCFA</option>
+                        <option value="€">EUR (€)</option>
+                        <option value="$">USD ($)</option>
+                    </select>
+                </div>
+
+                <!-- Bouton Exporter CSV -->
+                <button onclick="exportToCSV()" title="Exporter en CSV" class="flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition shadow-sm">
+                    <i class="fa-solid fa-file-csv text-emerald-600"></i>
+                    <span class="hidden md:inline">Exporter CSV</span>
+                </button>
+
+                <!-- Bouton Ajouter un membre -->
+                <button onclick="openMemberModal()" class="flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition shadow-md shadow-primary-600/20">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Nouveau membre</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenu Principal -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- Section 1 : Tableau de bord / Statistiques en temps réel -->
+        <section aria-label="Statistiques" class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+            
+            <!-- Carte 1 : Total des membres -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex items-center justify-between transition hover:shadow-md">
+                <div>
+                    <p class="text-sm font-medium text-slate-500">Total des membres</p>
+                    <div class="mt-2 flex items-baseline gap-2">
+                        <span id="statTotalMembers" class="text-3xl font-bold text-slate-900">0</span>
+                        <span class="text-xs font-medium text-slate-400">inscrits</span>
+                    </div>
+                    <p class="mt-2 text-xs text-slate-500 flex items-center gap-1">
+                        <i class="fa-solid fa-circle-info text-primary-500"></i>
+                        <span>Effectif global enregistré</span>
+                    </p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+            </div>
+
+            <!-- Carte 2 : Membres Présents -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between transition hover:shadow-md">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-slate-500">Membres présents</p>
+                        <div class="mt-2 flex items-baseline gap-2.5">
+                            <span id="statPresentCount" class="text-3xl font-bold text-emerald-600">0</span>
+                            <span id="statPresentPercent" class="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                                0%
+                            </span>
+                        </div>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-user-check"></i>
+                    </div>
+                </div>
+                <!-- Barre de progression présence -->
+                <div class="mt-4">
+                    <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                        <div id="statPresentBar" class="bg-emerald-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Carte 3 : Contributions -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between transition hover:shadow-md">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-slate-500">Contributions reçues</p>
+                        <div class="mt-2 flex items-baseline gap-2">
+                            <span id="statTotalAmount" class="text-2xl sm:text-3xl font-bold text-amber-600">0 FCFA</span>
+                        </div>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-hand-holding-dollar"></i>
+                    </div>
+                </div>
+                <div class="mt-3 flex items-center justify-between text-xs text-slate-500">
+                    <span>Contributeurs : <strong id="statContributorsCount" class="text-slate-700">0 / 0</strong></span>
+                    <span id="statExpectedAmount" class="text-slate-400">Objectif : 0</span>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Section 2 : Barre d'outils (Recherche, Filtres, Actions de séance) -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                
+                <!-- Recherche -->
+                <div class="relative flex-grow max-w-md">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                        <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm"></i>
+                    </div>
+                    <input type="text" id="searchInput" oninput="handleSearch(this.value)" placeholder="Rechercher par nom, rôle ou téléphone..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500 transition">
+                </div>
+
+                <!-- Boutons d'actions de séance -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="askResetAttendance()" class="flex items-center gap-2 px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 rounded-xl text-xs sm:text-sm font-medium transition">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span>Réinitialiser les présences</span>
+                    </button>
+                    <button onclick="askClearAll()" class="flex items-center gap-2 px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 rounded-xl text-xs sm:text-sm font-medium transition">
+                        <i class="fa-solid fa-trash-can"></i>
+                        <span>Vider la liste</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pilules de filtres -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar" id="filterButtons">
+                <button onclick="setFilter('all')" data-filter="all" class="filter-btn active px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap bg-slate-900 text-white">
+                    Tous (<span id="count-all">0</span>)
+                </button>
+                <button onclick="setFilter('present')" data-filter="present" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    Présents (<span id="count-present">0</span>)
+                </button>
+                <button onclick="setFilter('absent')" data-filter="absent" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    Absents (<span id="count-absent">0</span>)
+                </button>
+                <button onclick="setFilter('contributed')" data-filter="contributed" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    Contributeurs (<span id="count-contributed">0</span>)
+                </button>
+                <button onclick="setFilter('pending')" data-filter="pending" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    Non-contributeurs (<span id="count-pending">0</span>)
+                </button>
+            </div>
+        </section>
+
+        <!-- Section 3 : Liste des membres -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            
+            <!-- Vue Tableau (Desktop & Tablette) -->
+            <div class="hidden md:block overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                            <th class="py-3.5 px-6">Membre & Rôle</th>
+                            <th class="py-3.5 px-4">Contact</th>
+                            <th class="py-3.5 px-4 text-center">Présence</th>
+                            <th class="py-3.5 px-4 text-right">Cotisation</th>
+                            <th class="py-3.5 px-4 text-center">Statut Contribution</th>
+                            <th class="py-3.5 px-6 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="membersTableBody" class="divide-y divide-slate-100 text-sm">
+                        <!-- Généré dynamiquement par JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Vue Cartes (Mobile) -->
+            <div id="membersMobileList" class="md:hidden divide-y divide-slate-100">
+                <!-- Généré dynamiquement par JS -->
+            </div>
+
+            <!-- État vide -->
+            <div id="emptyState" class="hidden py-12 px-4 text-center">
+                <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl">
+                    <i class="fa-solid fa-users-slash"></i>
+                </div>
+                <h3 class="text-base font-semibold text-slate-800">Aucun membre trouvé</h3>
+                <p class="text-sm text-slate-500 mt-1 max-w-sm mx-auto">Modifiez vos critères de recherche/filtre ou ajoutez un nouveau membre à votre liste.</p>
+                <div class="mt-5 flex justify-center gap-3">
+                    <button onclick="openMemberModal()" class="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-xl text-sm font-medium transition">
+                        <i class="fa-solid fa-plus"></i> Ajouter un membre
+                    </button>
+                    <button onclick="loadSampleData()" id="restoreSampleBtn" class="hidden inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-xl text-sm font-medium transition">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Charger des exemples
+                    </button>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Pied de page -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2">
+            <p>AssociaGest &copy; 2026 — Sauvegarde automatique locale activée.</p>
+            <p id="lastSavedText">Dernière sauvegarde : à l'instant</p>
+        </div>
+    </footer>
+
+    <!-- MODALE : Ajouter / Modifier un membre -->
+    <div id="memberModal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
+            <!-- Arrière-plan flouté -->
+            <div onclick="closeMemberModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"></div>
+
+            <!-- Contenu Modale -->
+            <div class="relative inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg w-full border border-slate-200">
+                <div class="bg-white px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+                    <h3 id="modalTitle" class="text-lg font-bold text-slate-900">Ajouter un membre</h3>
+                    <button onclick="closeMemberModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg transition">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+
+                <form id="memberForm" onsubmit="saveMember(event)" class="p-6 space-y-4">
+                    <input type="hidden" id="memberId">
+                    
+                    <div>
+                        <label for="memberName" class="block text-sm font-medium text-slate-700 mb-1">Nom complet <span class="text-rose-500">*</span></label>
+                        <input type="text" id="memberName" required placeholder="Ex: Jean-Baptiste Nkounkou" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="memberRole" class="block text-sm font-medium text-slate-700 mb-1">Rôle / Poste</label>
+                            <input type="text" id="memberRole" placeholder="Ex: Trésorier, Membre..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500">
+                        </div>
+                        <div>
+                            <label for="memberPhone" class="block text-sm font-medium text-slate-700 mb-1">Téléphone / Contact</label>
+                            <input type="text" id="memberPhone" placeholder="Ex: +242 06 600 00 00" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="memberAmount" class="block text-sm font-medium text-slate-700 mb-1">Montant de contribution (<span id="modalCurrencyLabel">FCFA</span>)</label>
+                        <input type="number" id="memberAmount" min="0" step="any" placeholder="Ex: 5000" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500">
+                    </div>
+
+                    <!-- Cases à cocher initiales -->
+                    <div class="grid grid-cols-2 gap-3 pt-2">
+                        <label class="flex items-center gap-2.5 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition">
+                            <input type="checkbox" id="memberPresent" class="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500">
+                            <span class="text-sm font-medium text-slate-700">Est présent</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition">
+                            <input type="checkbox" id="memberContributed" class="w-4 h-4 text-amber-600 rounded border-slate-300 focus:ring-amber-500">
+                            <span class="text-sm font-medium text-slate-700">A contribué</span>
+                        </label>
+                    </div>
+
+                    <div class="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
+                        <button type="button" onclick="closeMemberModal()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition">
+                            Annuler
+                        </button>
+                        <button type="submit" class="px-5 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl text-sm font-medium transition shadow-md shadow-primary-600/20">
+                            Enregistrer
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE DE CONFIRMATION PERSONNALISÉE (Remplace confirm()) -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden overflow-y-auto" role="dialog" aria-modal="true">
+        <div class="flex items-center justify-center min-h-screen px-4 text-center">
+            <div onclick="closeConfirmModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"></div>
+            <div class="relative inline-block bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:max-w-md w-full p-6 border border-slate-200">
+                <div class="flex items-start gap-4">
+                    <div id="confirmIconBg" class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 text-lg">
+                        <i id="confirmIcon" class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <div>
+                        <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Confirmation</h3>
+                        <p id="confirmMessage" class="text-sm text-slate-500 mt-1">Êtes-vous sûr de vouloir effectuer cette action ?</p>
+                    </div>
+                </div>
+                <div class="mt-6 flex justify-end gap-3">
+                    <button onclick="closeConfirmModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition">
+                        Annuler
+                    </button>
+                    <button id="confirmActionBtn" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-medium transition">
+                        Confirmer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICATION TOAST -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium">
+            <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+            <span id="toastMessage">Action effectuée</span>
+        </div>
+    </div>
+
+    <!-- SCRIPT JAVASCRIPT -->
+    <script>
+        // Clés de stockage local
+        const STORAGE_KEY = 'associagest_members_v1';
+        const CURRENCY_KEY = 'associagest_currency_v1';
+
+        // Données d'exemple pré-remplies au premier lancement
+        const SAMPLE_MEMBERS = [
+            { id: '1', name: 'Aline Mavoungou', role: 'Présidente', phone: '+242 06 612 34 56', amount: 10000, isPresent: true, hasContributed: true },
+            { id: '2', name: 'Marc-Antoine Loemba', role: 'Trésorier', phone: '+242 05 534 78 90', amount: 10000, isPresent: true, hasContributed: true },
+            { id: '3', name: 'Chantal Ondongo', role: 'Secrétaire Générale', phone: '+242 06 890 12 34', amount: 5000, isPresent: true, hasContributed: false },
+            { id: '4', name: 'Patrick Moukoko', role: 'Membre actif', phone: '+242 04 411 22 33', amount: 5000, isPresent: false, hasContributed: true },
+            { id: '5', name: 'Sylvie Koumba', role: 'Chargée de communication', phone: '+242 06 998 87 76', amount: 5000, isPresent: false, hasContributed: false }
+        ];
+
+        // État global de l'application
+        let members = [];
+        let currentCurrency = 'FCFA';
+        let currentFilter = 'all';
+        let searchQuery = '';
+        let pendingConfirmCallback = null;
+
+        // Initialisation au chargement de la page
+        document.addEventListener('DOMContentLoaded', () => {
+            initApp();
+        });
+
+        function initApp() {
+            try {
+                // Charger la devise sauvegardée
+                const savedCurrency = localStorage.getItem(CURRENCY_KEY);
+                if (savedCurrency) {
+                    currentCurrency = savedCurrency;
+                    document.getElementById('currencySelect').value = currentCurrency;
+                }
+
+                // Charger les membres sauvegardés ou initialiser avec les exemples
+                const savedData = localStorage.getItem(STORAGE_KEY);
+                if (savedData !== null) {
+                    members = JSON.parse(savedData);
+                } else {
+                    members = [...SAMPLE_MEMBERS];
+                    saveToStorage();
+                }
+
+                renderApp();
+            } catch (error) {
+                console.error("Erreur d'initialisation :", error);
+                members = [...SAMPLE_MEMBERS];
+                renderApp();
+            }
+        }
+
+        // Sauvegarde dans localStorage
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                document.getElementById('lastSavedText').textContent = `Dernière sauvegarde : ${timeStr}`;
+            } catch (error) {
+                showToast("Erreur lors de la sauvegarde locale", "error");
+            }
+        }
+
+        // Changement de devise
+        function changeCurrency(newCurrency) {
+            currentCurrency = newCurrency;
+            localStorage.setItem(CURRENCY_KEY, currentCurrency);
+            renderApp();
+            showToast(`Devise changée en ${currentCurrency}`);
+        }
+
+        // Formatage des montants selon la devise
+        function formatMoney(amount) {
+            const num = Number(amount) || 0;
+            if (currentCurrency === 'FCFA') {
+                return `${num.toLocaleString('fr-FR')} FCFA`;
+            } else if (currentCurrency === '€') {
+                return `${num.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`;
+            } else {
+                return `$${num.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+            }
+        }
+
+        // Générer les initiales pour l'avatar
+        function getInitials(name) {
+            return name
+                .split(' ')
+                .map(part => part[0])
+                .join('')
+                .toUpperCase()
+                .substring(0, 2);
+        }
+
+        // Mise à jour complète de l'interface (Statistiques + Liste)
+        function renderApp() {
+            updateStats();
+            renderMembersList();
+        }
+
+        // Calcul et affichage des statistiques en temps réel
+        function updateStats() {
+            const total = members.length;
+            const presentCount = members.filter(m => m.isPresent).length;
+            const absentCount = total - presentCount;
+            const presentPercent = total > 0 ? Math.round((presentCount / total) * 100) : 0;
+
+            const contributors = members.filter(m => m.hasContributed);
+            const contributorsCount = contributors.length;
+            const pendingCount = total - contributorsCount;
+
+            const totalCollected = contributors.reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
+            const totalExpected = members.reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
+
+            // Mise à jour des cartes KPI
+            document.getElementById('statTotalMembers').textContent = total;
+            document.getElementById('statPresentCount').textContent = presentCount;
+            document.getElementById('statPresentPercent').textContent = `${presentPercent}%`;
+            document.getElementById('statPresentBar').style.width = `${presentPercent}%`;
+
+            document.getElementById('statTotalAmount').textContent = formatMoney(totalCollected);
+            document.getElementById('statContributorsCount').textContent = `${contributorsCount} / ${total}`;
+            document.getElementById('statExpectedAmount').textContent = `Prévu : ${formatMoney(totalExpected)}`;
+
+            // Mise à jour des compteurs dans les filtres
+            document.getElementById('count-all').textContent = total;
+            document.getElementById('count-present').textContent = presentCount;
+            document.getElementById('count-absent').textContent = absentCount;
+            document.getElementById('count-contributed').textContent = contributorsCount;
+            document.getElementById('count-pending').textContent = pendingCount;
+        }
+
+        // Filtrage et affichage de la liste des membres
+        function renderMembersList() {
+            const tableBody = document.getElementById('membersTableBody');
+            const mobileList = document.getElementById('membersMobileList');
+            const emptyState = document.getElementById('emptyState');
+            const restoreSampleBtn = document.getElementById('restoreSampleBtn');
+
+            // Filtrage combiné (Recherche + Onglet actif)
+            const filtered = members.filter(member => {
+                const matchesSearch = 
+                    member.name.toLowerCase().includes(searchQuery) ||
+                    (member.role && member.role.toLowerCase().includes(searchQuery)) ||
+                    (member.phone && member.phone.toLowerCase().includes(searchQuery));
+
+                if (!matchesSearch) return false;
+
+                if (currentFilter === 'present') return member.isPresent;
+                if (currentFilter === 'absent') return !member.isPresent;
+                if (currentFilter === 'contributed') return member.hasContributed;
+                if (currentFilter === 'pending') return !member.hasContributed;
+                return true;
+            });
+
+            // Gestion de l'état vide
+            if (filtered.length === 0) {
+                tableBody.innerHTML = '';
+                mobileList.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                if (members.length === 0) {
+                    restoreSampleBtn.classList.remove('hidden');
+                } else {
+                    restoreSampleBtn.classList.add('hidden');
+                }
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            // Génération HTML pour Desktop (Tableau)
+            tableBody.innerHTML = filtered.map(member => `
+                <tr class="hover:bg-slate-50/90 transition group">
+                    <td class="py-4 px-6">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-primary-100 text-primary-700 font-bold text-xs flex items-center justify-center shrink-0">
+                                ${getInitials(member.name)}
+                            </div>
+                            <div>
+                                <div class="font-semibold text-slate-900">${escapeHTML(member.name)}</div>
+                                <div class="text-xs text-slate-500">${escapeHTML(member.role || 'Membre')}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-4 px-4 text-slate-600 text-xs sm:text-sm">
+                        ${member.phone ? `<a href="tel:${escapeHTML(member.phone)}" class="hover:text-primary-600 flex items-center gap-1.5"><i class="fa-solid fa-phone text-slate-400 text-xs"></i>${escapeHTML(member.phone)}</a>` : '<span class="text-slate-400 italic">Non renseigné</span>'}
+                    </td>
+                    <td class="py-4 px-4 text-center">
+                        <button onclick="togglePresence('${member.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                            member.isPresent 
+                            ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-200' 
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'
+                        }">
+                            <i class="fa-solid ${member.isPresent ? 'fa-circle-check text-emerald-600' : 'fa-circle-xmark text-slate-400'}"></i>
+                            <span>${member.isPresent ? 'Présent' : 'Absent'}</span>
+                        </button>
+                    </td>
+                    <td class="py-4 px-4 text-right font-semibold text-slate-800">
+                        ${formatMoney(member.amount)}
+                    </td>
+                    <td class="py-4 px-4 text-center">
+                        <button onclick="toggleContribution('${member.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                            member.hasContributed 
+                            ? 'bg-amber-100 text-amber-800 hover:bg-amber-200 border border-amber-200' 
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'
+                        }">
+                            <i class="fa-solid ${member.hasContributed ? 'fa-check-double text-amber-600' : 'fa-clock text-slate-400'}"></i>
+                            <span>${member.hasContributed ? 'A contribué' : 'En attente'}</span>
+                        </button>
+                    </td>
+                    <td class="py-4 px-6 text-right">
+                        <div class="flex items-center justify-end gap-1.5">
+                            <button onclick="openMemberModal('${member.id}')" title="Modifier" class="p-2 text-slate-500 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button onclick="askDeleteMember('${member.id}')" title="Supprimer" class="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Génération HTML pour Mobile (Cartes)
+            mobileList.innerHTML = filtered.map(member => `
+                <div class="p-4 space-y-3 bg-white">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-primary-100 text-primary-700 font-bold text-xs flex items-center justify-center shrink-0">
+                                ${getInitials(member.name)}
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-slate-900 text-sm">${escapeHTML(member.name)}</h4>
+                                <p class="text-xs text-slate-500">${escapeHTML(member.role || 'Membre')} ${member.phone ? `• ${escapeHTML(member.phone)}` : ''}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button onclick="openMemberModal('${member.id}')" class="p-2 text-slate-500 hover:text-primary-600 rounded-lg">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button onclick="askDeleteMember('${member.id}')" class="p-2 text-slate-500 hover:text-rose-600 rounded-lg">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-100 gap-2">
+                        <button onclick="togglePresence('${member.id}')" class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition ${
+                            member.isPresent 
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' 
+                            : 'bg-slate-100 text-slate-600 border border-slate-200'
+                        }">
+                            <i class="fa-solid ${member.isPresent ? 'fa-circle-check text-emerald-600' : 'fa-circle-xmark text-slate-400'}"></i>
+                            <span>${member.isPresent ? 'Présent' : 'Absent'}</span>
+                        </button>
+
+                        <button onclick="toggleContribution('${member.id}')" class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition ${
+                            member.hasContributed 
+                            ? 'bg-amber-100 text-amber-800 border border-amber-200' 
+                            : 'bg-slate-100 text-slate-600 border border-slate-200'
+                        }">
+                            <i class="fa-solid ${member.hasContributed ? 'fa-check-double text-amber-600' : 'fa-clock text-slate-400'}"></i>
+                            <span>${member.hasContributed ? formatMoney(member.amount) : 'En attente'}</span>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Basculer rapidement le statut de présence
+        function togglePresence(id) {
+            const member = members.find(m => m.id === id);
+            if (member) {
+                member.isPresent = !member.isPresent;
+                saveToStorage();
+                renderApp();
+            }
+        }
+
+        // Basculer rapidement le statut de contribution
+        function toggleContribution(id) {
+            const member = members.find(m => m.id === id);
+            if (member) {
+                member.hasContributed = !member.hasContributed;
+                saveToStorage();
+                renderApp();
+            }
+        }
+
+        // Recherche et Filtres
+        function handleSearch(value) {
+            searchQuery = value.trim().toLowerCase();
+            renderMembersList();
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.className = 'filter-btn active px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap bg-slate-900 text-white';
+                } else {
+                    btn.className = 'filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200';
+                }
+            });
+            renderMembersList();
+        }
+
+        // Gestion de la modale Ajout / Édition
+        function openMemberModal(id = null) {
+            const modal = document.getElementById('memberModal');
+            const form = document.getElementById('memberForm');
+            const title = document.getElementById('modalTitle');
+            document.getElementById('modalCurrencyLabel').textContent = currentCurrency;
+
+            form.reset();
+
+            if (id) {
+                const member = members.find(m => m.id === id);
+                if (member) {
+                    title.textContent = 'Modifier le membre';
+                    document.getElementById('memberId').value = member.id;
+                    document.getElementById('memberName').value = member.name;
+                    document.getElementById('memberRole').value = member.role || '';
+                    document.getElementById('memberPhone').value = member.phone || '';
+                    document.getElementById('memberAmount').value = member.amount || '';
+                    document.getElementById('memberPresent').checked = member.isPresent;
+                    document.getElementById('memberContributed').checked = member.hasContributed;
+                }
+            } else {
+                title.textContent = 'Ajouter un nouveau membre';
+                document.getElementById('memberId').value = '';
+                document.getElementById('memberPresent').checked = true; // Présent par défaut à l'ajout
+                document.getElementById('memberContributed').checked = false;
+            }
+
+            modal.classList.remove('hidden');
+            setTimeout(() => document.getElementById('memberName').focus(), 100);
+        }
+
+        function closeMemberModal() {
+            document.getElementById('memberModal').classList.add('hidden');
+        }
+
+        function saveMember(event) {
+            event.preventDefault();
+            const id = document.getElementById('memberId').value;
+            const name = document.getElementById('memberName').value.trim();
+            const role = document.getElementById('memberRole').value.trim();
+            const phone = document.getElementById('memberPhone').value.trim();
+            const amount = parseFloat(document.getElementById('memberAmount').value) || 0;
+            const isPresent = document.getElementById('memberPresent').checked;
+            const hasContributed = document.getElementById('memberContributed').checked;
+
+            if (!name) return;
+
+            if (id) {
+                // Mise à jour
+                const index = members.findIndex(m => m.id === id);
+                if (index !== -1) {
+                    members[index] = { ...members[index], name, role, phone, amount, isPresent, hasContributed };
+                    showToast("Membre mis à jour avec succès");
+                }
+            } else {
+                // Création
+                const newMember = {
+                    id: Date.now().toString(),
+                    name,
+                    role,
+                    phone,
+                    amount,
+                    isPresent,
+                    hasContributed
+                };
+                members.unshift(newMember);
+                showToast("Nouveau membre ajouté");
+            }
+
+            saveToStorage();
+            renderApp();
+            closeMemberModal();
+        }
+
+        // Gestion des confirmations personnalisées (sans confirm() natif)
+        function openConfirmModal(title, message, btnColorClass, callback) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            const btn = document.getElementById('confirmActionBtn');
+            btn.className = `px-4 py-2 text-white rounded-xl text-sm font-medium transition ${btnColorClass}`;
+            pendingConfirmCallback = callback;
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            pendingConfirmCallback = null;
+        }
+
+        document.getElementById('confirmActionBtn').addEventListener('click', () => {
+            if (pendingConfirmCallback) {
+                pendingConfirmCallback();
+            }
+            closeConfirmModal();
+        });
+
+        function askDeleteMember(id) {
+            const member = members.find(m => m.id === id);
+            if (!member) return;
+            openConfirmModal(
+                "Supprimer le membre",
+                `Voulez-vous vraiment supprimer "${member.name}" de la liste ?`,
+                "bg-rose-600 hover:bg-rose-700",
+                () => {
+                    members = members.filter(m => m.id !== id);
+                    saveToStorage();
+                    renderApp();
+                    showToast("Membre supprimé");
+                }
+            );
+        }
+
+        function askResetAttendance() {
+            if (members.length === 0) return;
+            openConfirmModal(
+                "Nouvelle séance / réunion",
+                "Tous les membres seront marqués comme « Absents » pour démarrer le pointage d'une nouvelle réunion. Les contributions sont conservées.",
+                "bg-amber-600 hover:bg-amber-700",
+                () => {
+                    members.forEach(m => m.isPresent = false);
+                    saveToStorage();
+                    renderApp();
+                    showToast("Présences réinitialisées pour la nouvelle séance");
+                }
+            );
+        }
+
+        function askClearAll() {
+            if (members.length === 0) return;
+            openConfirmModal(
+                "Vider toute la liste",
+                "Attention : cette action supprimera définitivement tous les membres enregistrés.",
+                "bg-rose-600 hover:bg-rose-700",
+                () => {
+                    members = [];
+                    saveToStorage();
+                    renderApp();
+                    showToast("La liste a été vidée");
+                }
+            );
+        }
+
+        function loadSampleData() {
+            members = [...SAMPLE_MEMBERS];
+            saveToStorage();
+            renderApp();
+            showToast("Données d'exemple chargées");
+        }
+
+        // Exportation des données en fichier CSV
+        function exportToCSV() {
+            if (members.length === 0) {
+                showToast("Aucune donnée à exporter", "error");
+                return;
+            }
+
+            const headers = ["Nom complet", "Rôle/Poste", "Téléphone", "Présence", `Montant (${currentCurrency})`, "Statut Contribution"];
+            const rows = members.map(m => [
+                `"${(m.name || '').replace(/"/g, '""')}"`,
+                `"${(m.role || '').replace(/"/g, '""')}"`,
+                `"${(m.phone || '').replace(/"/g, '""')}"`,
+                m.isPresent ? "Présent" : "Absent",
+                m.amount || 0,
+                m.hasContributed ? "A contribué" : "En attente"
+            ]);
+
+            // Ajout du BOM UTF-8 (\uFEFF) pour une ouverture parfaite dans Excel avec les accents français
+            const csvContent = "\uFEFF" + [headers.join(";"), ...rows.map(e => e.join(";"))].join("\n");
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement("a");
+            const dateStr = new Date().toISOString().slice(0, 10);
+            link.setAttribute("href", url);
+            link.setAttribute("download", `membres_contributions_${dateStr}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast("Fichier CSV téléchargé");
+        }
+
+        // Affichage des notifications Toast
+        let toastTimeout;
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastMsg.textContent = message;
+            toastIcon.className = type === 'error' 
+                ? 'fa-solid fa-circle-exclamation text-rose-400' 
+                : 'fa-solid fa-circle-check text-emerald-400';
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // Sécurité XSS basique pour l'affichage HTML
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                "'": '&#39;',
+                '"': '&quot;'
+            }[tag]));
+        }
+    </script>
+</body>
+</html>
