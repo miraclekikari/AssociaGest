@@ -1,1855 +1,349 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AssociaGest — Gestion de Club Sportif</title>
-    <!-- Chargement de Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif']
-                    }
-                }
-            }
-        };
-    </script>
-    <!-- Police Inter et icônes Font Awesome -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <style>
-        body {
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
-        }
-        /* Styles d'impression propres pour l'export PDF */
-        @media print {
-            .no-print {
-                display: none !important;
-            }
-            body {
-                background: #ffffff !important;
-                color: #0f172a !important;
-            }
-            .print-only-header {
-                display: block !important;
-            }
-            .shadow-xs, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl {
-                box-shadow: none !important;
-            }
-        }
-        .print-only-header {
-            display: none;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AssociaGest — Administration du Bureau</title>
+  <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+<body class="min-h-screen bg-slate-950 text-slate-100">
+  <div id="loading-guard" class="min-h-screen flex flex-col items-center justify-center gap-3">
+    <div class="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+    <p class="text-sm text-slate-400">Vérification des autorisations du bureau...</p>
+  </div>
 
-    <!-- Bannière visible uniquement lors de l'impression / export PDF -->
-    <div id="printBanner" class="print-only-header border-b-2 border-slate-800 pb-3 mb-4">
-        <h1 class="text-xl font-bold text-slate-900">AssociaGest — Rapport du Club Sportif</h1>
-        <p id="printSubtitle" class="text-xs text-slate-600 mt-1"></p>
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- EN-TÊTE & BARRE D'OUTILS                                              -->
-    <!-- ===================================================================== -->
-    <header class="no-print sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 transition-colors">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="py-3.5 flex flex-wrap items-center justify-between gap-3">
-                <!-- Identité de l'application -->
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
-                        <i class="fa-solid fa-shield-halved text-lg"></i>
-                    </div>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <span class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">AssociaGest</span>
-                            <span class="hidden sm:inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800">
-                                Club Sportif
-                            </span>
-                        </div>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Membres, présences par séance et contributions</p>
-                    </div>
-                </div>
-
-                <!-- Zone Devise + Solde global juste à côté + Rôle + Thème -->
-                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-                    <!-- Sélecteur de devise & Solde global juste à côté -->
-                    <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5">
-                        <label for="currencySelect" class="sr-only">Devise</label>
-                        <select id="currencySelect" onchange="changeCurrency(this.value)" class="bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer pr-1">
-                            <option value="FCFA" selected>FCFA</option>
-                            <option value="€">€</option>
-                            <option value="$">$</option>
-                        </select>
-                        <span class="h-4 w-px bg-slate-300 dark:bg-slate-600"></span>
-                        <div class="flex items-baseline gap-1.5">
-                            <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Solde :</span>
-                            <span id="headerBalance" class="text-xs sm:text-sm font-extrabold text-emerald-600 dark:text-emerald-400">0 FCFA</span>
-                        </div>
-                    </div>
-
-                    <!-- Sélecteur de rôle actif du bureau -->
-                    <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5">
-                        <i class="fa-solid fa-user-tie text-xs text-indigo-600 dark:text-indigo-400"></i>
-                        <label for="roleSelect" class="sr-only">Rôle actif</label>
-                        <select id="roleSelect" onchange="changeRole(this.value)" class="bg-transparent text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer">
-                            <option value="Admin">Admin</option>
-                            <option value="Président">Président</option>
-                            <option value="Vice-président">Vice-président</option>
-                            <option value="Secrétaire">Secrétaire</option>
-                            <option value="Trésorier">Trésorier</option>
-                        </select>
-                    </div>
-
-                    <!-- Bouton bascule Thème Clair / Sombre -->
-                    <button type="button" id="themeToggleBtn" onclick="toggleTheme()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer" title="Basculer entre thème clair et sombre">
-                        <i id="themeIcon" class="fa-solid fa-moon text-indigo-600 dark:text-amber-400"></i>
-                        <span id="themeLabel" class="hidden md:inline">Sombre</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Indicateur discret des droits du rôle sélectionné -->
-            <div id="roleBanner" class="pb-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                <span id="rolePermissionsText"></span>
-                <button type="button" onclick="openResetModal()" class="text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 font-semibold inline-flex items-center gap-1 cursor-pointer">
-                    <i class="fa-solid fa-rotate-left"></i>
-                    <span>Réinitialiser les données</span>
-                </button>
-            </div>
-
-            <!-- Navigation en 4 onglets / sections distinctes -->
-            <nav aria-label="Sections principales" class="flex items-center gap-1 sm:gap-2 overflow-x-auto border-t border-slate-100 dark:border-slate-800/80 pt-1 -mb-px">
-                <button type="button" onclick="switchSection('members')" id="tab-members" class="flex items-center gap-2 px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400 whitespace-nowrap transition cursor-pointer">
-                    <i class="fa-solid fa-users"></i>
-                    <span>Liste des Membres</span>
-                    <span id="badgeMembersCount" class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">0</span>
-                </button>
-                <button type="button" onclick="switchSection('attendance')" id="tab-attendance" class="flex items-center gap-2 px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 whitespace-nowrap transition cursor-pointer">
-                    <i class="fa-solid fa-calendar-check"></i>
-                    <span>Présences & Séances</span>
-                </button>
-                <button type="button" onclick="switchSection('monthly')" id="tab-monthly" class="flex items-center gap-2 px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 whitespace-nowrap transition cursor-pointer">
-                    <i class="fa-solid fa-calendar-days"></i>
-                    <span>Contributions Mensuelles</span>
-                </button>
-                <button type="button" onclick="switchSection('special')" id="tab-special" class="flex items-center gap-2 px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 whitespace-nowrap transition cursor-pointer">
-                    <i class="fa-solid fa-star"></i>
-                    <span>Contributions Spéciales</span>
-                    <span id="badgeSpecialCount" class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300">0</span>
-                </button>
-            </nav>
+  <div id="app-content" class="hidden max-w-6xl mx-auto px-4 py-8 space-y-8">
+    <!-- En-tête -->
+    <header class="flex flex-wrap items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-5">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 text-xs font-bold uppercase">
+            Espace Bureau
+          </span>
+          <span id="connected-badge" class="text-xs text-slate-400"></span>
         </div>
+        <h1 class="text-xl font-bold mt-1">Gestion des Comptes & Rôles du Bureau</h1>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <a href="index.html" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium transition">
+          ← Gestion du Club
+        </a>
+        <button id="logout-btn" class="px-4 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-sm font-medium transition">
+          Déconnexion
+        </button>
+      </div>
     </header>
 
-    <!-- Toast de notification non bloquant -->
-    <div id="toastBox" class="no-print fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-all">
-        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 dark:text-emerald-600"></i>
-        <span id="toastMessage">Action effectuée</span>
-    </div>
+    <div id="feedback-banner" class="hidden rounded-xl p-4 text-sm border"></div>
 
-    <!-- ===================================================================== -->
-    <!-- CONTENU PRINCIPAL                                                     -->
-    <!-- ===================================================================== -->
-    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Formulaire de création de compte -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+        <h2 class="text-lg font-semibold">Créer un accès bureau</h2>
+        <p class="text-xs text-slate-400">
+          Seuls l'Administrateur et le Président peuvent créer ou modifier ces comptes.
+        </p>
 
-        <!-- ----------------------------------------------------------------- -->
-        <!-- SECTION 1 (ACTIVE PAR DÉFAUT) : LISTE DES MEMBRES                 -->
-        <!-- ----------------------------------------------------------------- -->
-        <section id="section-members" class="space-y-6">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
-                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                    <div>
-                        <h1 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Liste des Membres</h1>
-                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                            Effectif du club, statuts, présences cumulées, séries et totaux de contributions.
-                        </p>
-                    </div>
+        <form id="create-account-form" class="space-y-3.5">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Nom complet</label>
+            <input id="new-fullname" type="text" required placeholder="Ex: Marc Nkounkou"
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
 
-                    <!-- Bouton ajout membre + Exports CSV et PDF côte à côte -->
-                    <div class="no-print flex flex-wrap items-center gap-2.5">
-                        <button type="button" onclick="openMemberModal()" id="btnAddMember" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer">
-                            <i class="fa-solid fa-user-plus"></i>
-                            <span>Enregistrer un nouveau membre</span>
-                        </button>
-                        <button type="button" onclick="exportMembersCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer">
-                            <i class="fa-solid fa-file-csv"></i>
-                            <span>CSV</span>
-                        </button>
-                        <button type="button" onclick="exportSectionPDF('members', 'Liste Générale des Membres')" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white transition cursor-pointer">
-                            <i class="fa-solid fa-file-pdf"></i>
-                            <span>PDF</span>
-                        </button>
-                    </div>
-                </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Identifiant (username)</label>
+            <input id="new-username" type="text" required placeholder="Ex: tresorier.marc"
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
 
-                <!-- Filtres de recherche, rôle et statut -->
-                <div class="no-print grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                    <div class="relative">
-                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                        <input type="text" id="memberSearchInput" oninput="renderMembersSection()" placeholder="Rechercher un membre par nom..." class="w-full pl-9 pr-3.5 py-2 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    </div>
-                    <select id="memberClubRoleFilter" onchange="renderMembersSection()" class="px-3.5 py-2 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <option value="ALL">Tous les rôles du club</option>
-                        <option value="Joueur">Joueur</option>
-                        <option value="Coach / Encadrant">Coach / Encadrant</option>
-                        <option value="Membre du bureau">Membre du bureau</option>
-                    </select>
-                    <select id="memberStatusFilter" onchange="renderMembersSection()" class="px-3.5 py-2 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <option value="ALL">Tous les statuts</option>
-                        <option value="Actif">Actif</option>
-                        <option value="Blessé / Repos">Blessé / Repos</option>
-                        <option value="Suspendu / Inactif">Suspendu / Inactif</option>
-                    </select>
-                </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">E-mail de connexion</label>
+            <input id="new-email" type="email" required placeholder="tresorier@club.com"
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
 
-                <!-- Tableau complet des membres -->
-                <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                <th class="py-3 px-4">Membre</th>
-                                <th class="py-3 px-4">Rôle club</th>
-                                <th class="py-3 px-4">Statut</th>
-                                <th class="py-3 px-4 text-center">Présences</th>
-                                <th class="py-3 px-4 text-center">Série (Streak)</th>
-                                <th class="py-3 px-4 text-right">Cumul Mensuel</th>
-                                <th class="py-3 px-4 text-right">Cumul Spécial</th>
-                                <th class="no-print py-3 px-4 text-right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="membersTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs sm:text-sm"></tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Mot de passe initial (min. 6 caractères)</label>
+            <input id="new-password" type="password" minlength="6" required placeholder="••••••••"
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
 
-        <!-- ----------------------------------------------------------------- -->
-        <!-- SECTION 2 : PRÉSENCES & SÉANCES                                   -->
-        <!-- ----------------------------------------------------------------- -->
-        <section id="section-attendance" class="hidden space-y-6">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
-                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                    <div>
-                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Présences & Séances</h2>
-                        <p id="sessionWeekdayLabel" class="text-xs sm:text-sm font-semibold text-indigo-600 dark:text-indigo-400 mt-0.5"></p>
-                    </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Rôle attribué</label>
+            <select id="new-role" required
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-emerald-500">
+              <option value="president">Président (Tous les droits)</option>
+              <option value="vice_president">Vice-président (Membres & Présences)</option>
+              <option value="secretaire">Secrétaire (Membres & Présences)</option>
+              <option value="tresorier">Trésorier (Contributions & Événements)</option>
+              <option value="admin">Super Admin (Tous les droits)</option>
+            </select>
+          </div>
 
-                    <!-- Contrôles de date + Exports CSV et PDF côte à côte -->
-                    <div class="no-print flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="stepSessionDate(-1)" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer" title="Jour précédent">
-                            <i class="fa-solid fa-chevron-left"></i>
-                        </button>
-                        <input type="date" id="sessionDateInput" onchange="selectSessionDate(this.value)" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <button type="button" onclick="stepSessionDate(1)" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer" title="Jour suivant">
-                            <i class="fa-solid fa-chevron-right"></i>
-                        </button>
-                        <button type="button" onclick="exportAttendanceCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer">
-                            <i class="fa-solid fa-file-csv"></i>
-                            <span>CSV</span>
-                        </button>
-                        <button type="button" onclick="exportSectionPDF('attendance', 'Présences & Séances')" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white transition cursor-pointer">
-                            <i class="fa-solid fa-file-pdf"></i>
-                            <span>PDF</span>
-                        </button>
-                    </div>
-                </div>
+          <button id="create-btn" type="submit"
+            class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm text-white transition">
+            Créer le compte
+          </button>
+        </form>
+      </section>
 
-                <!-- Thème / lieu de la séance et filtre rôle -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div class="md:col-span-2">
-                        <label for="sessionTopicInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Thème / Lieu de la séance</label>
-                        <input type="text" id="sessionTopicInput" onchange="updateSessionTopic(this.value)" placeholder="Ex. : Entraînement physique & tactique — Stade Municipal" class="w-full px-3.5 py-2 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    </div>
-                    <div class="no-print">
-                        <label for="attendanceRoleFilter" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Filtrer par rôle</label>
-                        <select id="attendanceRoleFilter" onchange="renderAttendanceSection()" class="w-full px-3.5 py-2 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                            <option value="ALL">Tous les rôles</option>
-                            <option value="Joueur">Joueurs uniquement</option>
-                            <option value="Coach / Encadrant">Coachs / Encadrants</option>
-                            <option value="Membre du bureau">Membres du bureau</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- Résumé de la séance sélectionnée -->
-                <div id="attendanceSummaryBar" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
-
-                <!-- Tableau de pointage de la séance -->
-                <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                <th class="py-3 px-4">Membre</th>
-                                <th class="py-3 px-4">Rôle</th>
-                                <th class="py-3 px-4 text-center">Total Présences</th>
-                                <th class="py-3 px-4 text-center">Série</th>
-                                <th class="py-3 px-4">Statut de la séance</th>
-                            </tr>
-                        </thead>
-                        <tbody id="attendanceTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs sm:text-sm"></tbody>
-                    </table>
-                </div>
-
-                <!-- Historique des séances enregistrées -->
-                <div class="pt-2 space-y-2.5">
-                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                        <i class="fa-solid fa-clock-rotate-left text-indigo-600 dark:text-indigo-400"></i>
-                        <span>Historique des séances</span>
-                    </h3>
-                    <div id="sessionHistoryList" class="flex flex-wrap gap-2"></div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ----------------------------------------------------------------- -->
-        <!-- SECTION 3 : CONTRIBUTIONS MENSUELLES                              -->
-        <!-- ----------------------------------------------------------------- -->
-        <section id="section-monthly" class="hidden space-y-6">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
-                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                    <div>
-                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Contributions Mensuelles</h2>
-                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                            Cotisations mensuelles par période, paiements partiels, suivi des impayés et bilan annuel.
-                        </p>
-                    </div>
-
-                    <!-- Sélecteur mois/année + Exports CSV et PDF côte à côte -->
-                    <div class="no-print flex flex-wrap items-center gap-2">
-                        <input type="month" id="monthlyPeriodInput" onchange="changeMonthlyPeriod(this.value)" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <button type="button" onclick="exportMonthlyCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer">
-                            <i class="fa-solid fa-file-csv"></i>
-                            <span>CSV</span>
-                        </button>
-                        <button type="button" onclick="exportSectionPDF('monthly', 'Contributions Mensuelles')" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white transition cursor-pointer">
-                            <i class="fa-solid fa-file-pdf"></i>
-                            <span>PDF</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Configuration du tarif mensuel standard, filtre impayés et copie des retardataires -->
-                <div class="no-print flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <label for="monthlyFeeInput" class="text-xs font-semibold text-slate-700 dark:text-slate-300">Cotisation mensuelle standard :</label>
-                        <input type="number" id="monthlyFeeInput" min="0" step="500" onchange="updateStandardMonthlyFee(this.value)" class="w-28 px-2.5 py-1.5 text-xs sm:text-sm font-bold rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <span class="text-xs font-bold text-slate-500 dark:text-slate-400 currency-label">FCFA</span>
-                    </div>
-
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" id="toggleUnpaidOnlyBtn" onclick="toggleUnpaidOnly()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-300 dark:border-amber-800 transition cursor-pointer">
-                            <i class="fa-solid fa-filter"></i>
-                            <span>Impayés uniquement</span>
-                        </button>
-                        <button type="button" onclick="copyLateMembersList()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 transition cursor-pointer">
-                            <i class="fa-regular fa-copy"></i>
-                            <span>Copier retardataires</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Statistiques mensuelles -->
-                <div id="monthlySummaryCards" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
-
-                <!-- Tableau des contributions mensuelles -->
-                <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                <th class="py-3 px-4">Membre</th>
-                                <th class="py-3 px-4">Statut du mois</th>
-                                <th class="py-3 px-4 text-right">Montant versé</th>
-                                <th class="py-3 px-4 text-right">Bilan annuel</th>
-                                <th class="no-print py-3 px-4 text-right">Paiement</th>
-                            </tr>
-                        </thead>
-                        <tbody id="monthlyTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs sm:text-sm"></tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
-        <!-- ----------------------------------------------------------------- -->
-        <!-- SECTION 4 : CONTRIBUTIONS SPÉCIALES                               -->
-        <!-- ----------------------------------------------------------------- -->
-        <section id="section-special" class="hidden space-y-6">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
-                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                    <div>
-                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Contributions Spéciales</h2>
-                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                            Événements ponctuels (mariage, équipements, tournoi...) en montant fixe ou contribution libre.
-                        </p>
-                    </div>
-
-                    <!-- Bouton nouvel événement + Exports CSV et PDF côte à côte -->
-                    <div class="no-print flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="openSpecialEventModal()" id="btnNewSpecialEvent" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer">
-                            <i class="fa-solid fa-plus"></i>
-                            <span>Nouvel événement</span>
-                        </button>
-                        <button type="button" onclick="exportSpecialCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer">
-                            <i class="fa-solid fa-file-csv"></i>
-                            <span>CSV</span>
-                        </button>
-                        <button type="button" onclick="exportSectionPDF('special', 'Contributions Spéciales')" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white transition cursor-pointer">
-                            <i class="fa-solid fa-file-pdf"></i>
-                            <span>PDF</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Liste des événements spéciaux -->
-                <div id="specialEventsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-
-                <!-- Détail des versements pour l'événement actif -->
-                <div id="specialEventDetailBox" class="pt-2 space-y-4"></div>
-            </div>
-        </section>
-
-        <!-- ----------------------------------------------------------------- -->
-        <!-- JOURNAL D'ACTIVITÉ                                                -->
-        <!-- ----------------------------------------------------------------- -->
-        <section id="section-activity" class="no-print bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                    <i class="fa-solid fa-list-check text-indigo-600 dark:text-indigo-400"></i>
-                    <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Journal d'activité</h2>
-                </div>
-                <span class="text-xs text-slate-500 dark:text-slate-400">Sauvegarde automatique locale</span>
-            </div>
-            <ul id="activityLogList" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs sm:text-sm"></ul>
-        </section>
-    </main>
-
-    <!-- ===================================================================== -->
-    <!-- MODALES (AJOUT / MODIFICATION MEMBRE, ÉVÉNEMENT SPÉCIAL, RÉINIT.)    -->
-    <!-- ===================================================================== -->
-
-    <!-- Modale Membre -->
-    <div id="memberModal" class="no-print fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 id="memberModalTitle" class="text-lg font-bold text-slate-900 dark:text-white">Nouveau membre</h3>
-                <button type="button" onclick="closeMemberModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-            <form id="memberForm" onsubmit="saveMemberFromModal(event)" class="space-y-4">
-                <input type="hidden" id="editMemberId">
-                <div>
-                    <label for="memberNameInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nom complet</label>
-                    <input type="text" id="memberNameInput" required placeholder="Ex. : Jean-Paul Moukoko" class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                </div>
-                <div>
-                    <label for="memberClubRoleInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Rôle dans le club</label>
-                    <select id="memberClubRoleInput" class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <option value="Joueur">Joueur</option>
-                        <option value="Coach / Encadrant">Coach / Encadrant</option>
-                        <option value="Membre du bureau">Membre du bureau</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="memberStatusInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Statut</label>
-                    <select id="memberStatusInput" class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <option value="Actif">Actif</option>
-                        <option value="Blessé / Repos">Blessé / Repos</option>
-                        <option value="Suspendu / Inactif">Suspendu / Inactif</option>
-                    </select>
-                </div>
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" onclick="closeMemberModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer">Annuler</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Enregistrer</button>
-                </div>
-            </form>
+      <!-- Liste des comptes du bureau -->
+      <section class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-semibold">Membres du bureau enregistrés</h2>
+          <button id="refresh-btn" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+            Actualiser
+          </button>
         </div>
-    </div>
 
-    <!-- Modale Événement Spécial -->
-    <div id="specialEventModal" class="no-print fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 class="text-lg font-bold text-slate-900 dark:text-white">Nouvel événement spécial</h3>
-                <button type="button" onclick="closeSpecialEventModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-            <form id="specialEventForm" onsubmit="createSpecialEvent(event)" class="space-y-4">
-                <div>
-                    <label for="specialTitleInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Titre de l'événement</label>
-                    <input type="text" id="specialTitleInput" required placeholder="Ex. : Mariage de David ou Maillots du club" class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                </div>
-                <div>
-                    <label for="specialModeInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Mode de contribution</label>
-                    <select id="specialModeInput" onchange="toggleFixedAmountField()" class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <option value="libre">Contribution libre</option>
-                        <option value="fixe">Montant fixe par membre</option>
-                    </select>
-                </div>
-                <div id="fixedAmountWrapper" class="hidden">
-                    <label for="specialFixedAmountInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Montant fixe par membre (<span class="currency-label">FCFA</span>)</label>
-                    <input type="number" id="specialFixedAmountInput" min="0" step="500" value="5000" class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                </div>
-                <div>
-                    <label for="specialGoalInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Objectif financier (<span class="currency-label">FCFA</span>)</label>
-                    <input type="number" id="specialGoalInput" required min="1000" step="1000" value="100000" class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                </div>
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" onclick="closeSpecialEventModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer">Annuler</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Créer</button>
-                </div>
-            </form>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+                <th class="py-3 px-2">Nom & E-mail</th>
+                <th class="py-3 px-2">Rôle</th>
+                <th class="py-3 px-2">Statut</th>
+                <th class="py-3 px-2 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="profiles-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
         </div>
+      </section>
     </div>
 
-    <!-- Modale Confirmation Réinitialisation -->
-    <div id="resetModal" class="no-print fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Réinitialiser les données ?</h3>
-            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                Cette action restaurera les données d'exemple initiales d'AssociaGest dans votre navigateur.
-            </p>
-            <div class="flex justify-end gap-2 pt-2">
-                <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer">Annuler</button>
-                <button type="button" onclick="confirmResetData()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">Réinitialiser</button>
-            </div>
-        </div>
-    </div>
+    <!-- Journal d'activité récent -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+      <h2 class="text-lg font-semibold">Journal d'activité récent</h2>
+      <ul id="logs-list" class="space-y-2 text-sm text-slate-300"></ul>
+    </section>
+  </div>
 
-    <!-- ===================================================================== -->
-    <!-- LOGIQUE JAVASCRIPT DE L'APPLICATION                                   -->
-    <!-- ===================================================================== -->
-    <script>
-        const STORAGE_KEY = 'associagest_v1_state';
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+    import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from "./assets/supabase-client.js";
+    import { requireAuthenticatedProfile, signOutAndRedirect, ROLE_LABELS } from "./assets/auth-guard.js";
 
-        // Permissions par rôle du bureau
-        const ROLE_PERMISSIONS = {
-            'Admin': {
-                label: 'Accès complet : gestion des membres, séances, cotisations mensuelles et événements spéciaux.',
-                canManageMembers: true,
-                canManageAttendance: true,
-                canManageFinance: true
-            },
-            'Président': {
-                label: 'Direction du club : gestion des membres, séances, cotisations et événements spéciaux.',
-                canManageMembers: true,
-                canManageAttendance: true,
-                canManageFinance: true
-            },
-            'Vice-président': {
-                label: 'Appui à la direction : gestion des membres, séances, cotisations et événements spéciaux.',
-                canManageMembers: true,
-                canManageAttendance: true,
-                canManageFinance: true
-            },
-            'Secrétaire': {
-                label: 'Secrétariat : gestion des membres, séances et présences (lecture seule sur la finance).',
-                canManageMembers: true,
-                canManageAttendance: true,
-                canManageFinance: false
-            },
-            'Trésorier': {
-                label: 'Trésorerie : gestion des contributions mensuelles et spéciales (lecture seule sur les présences).',
-                canManageMembers: false,
-                canManageAttendance: false,
-                canManageFinance: true
-            }
-        };
+    // Client secondaire sans persistance de session pour créer un compte sans déconnecter l'admin actuel
+    const ephemeralSupabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
 
-        // Données initiales réalistes pour un club sportif
-        function getDefaultState() {
-            const now = new Date();
-            const yyyy = now.getFullYear();
-            const mm = String(now.getMonth() + 1).padStart(2, '0');
-            const dd = String(now.getDate()).padStart(2, '0');
-            const todayStr = `${yyyy}-${mm}-${dd}`;
-            const currentMonthStr = `${yyyy}-${mm}`;
+    const loadingGuard = document.getElementById("loading-guard");
+    const appContent = document.getElementById("app-content");
+    const connectedBadge = document.getElementById("connected-badge");
+    const feedbackBanner = document.getElementById("feedback-banner");
+    const profilesTbody = document.getElementById("profiles-tbody");
+    const logsList = document.getElementById("logs-list");
 
-            // Date de séance précédente pour illustrer l'historique et les séries
-            const prevDate = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);
-            const prevStr = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}-${String(prevDate.getDate()).padStart(2, '0')}`;
+    let currentAuth = null;
 
-            return {
-                theme: 'light',
-                currency: 'FCFA',
-                role: 'Admin',
-                activeSection: 'members',
-                currentSessionDate: todayStr,
-                currentMonth: currentMonthStr,
-                unpaidOnlyFilter: false,
-                standardMonthlyFee: 5000,
-                selectedSpecialEventId: 'evt-equipements',
-                members: [
-                    { id: 'm-1', name: 'Junior Mabiala', clubRole: 'Joueur', status: 'Actif' },
-                    { id: 'm-2', name: 'Cedric Ngoma', clubRole: 'Joueur', status: 'Actif' },
-                    { id: 'm-3', name: 'Kevin Nkouka', clubRole: 'Joueur', status: 'Blessé / Repos' },
-                    { id: 'm-4', name: 'Patrick Ondongo', clubRole: 'Coach / Encadrant', status: 'Actif' },
-                    { id: 'm-5', name: 'Serge Louemba', clubRole: 'Membre du bureau', status: 'Actif' },
-                    { id: 'm-6', name: 'Armel Bikou', clubRole: 'Joueur', status: 'Actif' }
-                ],
-                // sessions[date] = { topic: string, records: { [memberId]: 'Présent' | 'Retard' | 'Blessé / Repos' | 'Absent' } }
-                sessions: {
-                    [prevStr]: {
-                        topic: 'Endurance & passes courtes — Terrain Annexe',
-                        records: {
-                            'm-1': 'Présent',
-                            'm-2': 'Présent',
-                            'm-3': 'Blessé / Repos',
-                            'm-4': 'Présent',
-                            'm-5': 'Retard',
-                            'm-6': 'Absent'
-                        }
-                    },
-                    [todayStr]: {
-                        topic: 'Séance collective & mise en place tactique',
-                        records: {
-                            'm-1': 'Présent',
-                            'm-2': 'Retard',
-                            'm-3': 'Blessé / Repos',
-                            'm-4': 'Présent',
-                            'm-5': 'Présent',
-                            'm-6': 'Présent'
-                        }
-                    }
-                },
-                // monthlyContributions[YYYY-MM][memberId] = number (montant versé)
-                monthlyContributions: {
-                    [currentMonthStr]: {
-                        'm-1': 5000,
-                        'm-2': 2500,
-                        'm-3': 5000,
-                        'm-4': 5000,
-                        'm-5': 0,
-                        'm-6': 0
-                    }
-                },
-                // specialEvents = [{ id, title, mode: 'fixe' | 'libre', fixedAmount, goal, closed, contributions: { [memberId]: number } }]
-                specialEvents: [
-                    {
-                        id: 'evt-equipements',
-                        title: 'Équipements & Ballons du Club',
-                        mode: 'fixe',
-                        fixedAmount: 5000,
-                        goal: 50000,
-                        closed: false,
-                        contributions: {
-                            'm-1': 5000,
-                            'm-2': 5000,
-                            'm-3': 5000,
-                            'm-4': 5000,
-                            'm-5': 0,
-                            'm-6': 0
-                        }
-                    },
-                    {
-                        id: 'evt-mariage',
-                        title: 'Mariage de Serge Louemba',
-                        mode: 'libre',
-                        fixedAmount: 0,
-                        goal: 100000,
-                        closed: false,
-                        contributions: {
-                            'm-1': 10000,
-                            'm-2': 5000,
-                            'm-3': 0,
-                            'm-4': 10000,
-                            'm-5': 0,
-                            'm-6': 5000
-                        }
-                    }
-                ],
-                activityLog: [
-                    { time: 'Aujourd\'hui', role: 'Admin', text: 'Initialisation d\'AssociaGest avec les données du club.' }
-                ]
-            };
-        }
+    function notify(message, type = "success") {
+      feedbackBanner.textContent = message;
+      feedbackBanner.className =
+        type === "error"
+          ? "rounded-xl p-4 text-sm border bg-rose-500/10 border-rose-500/30 text-rose-300"
+          : "rounded-xl p-4 text-sm border bg-emerald-500/10 border-emerald-500/30 text-emerald-300";
+      feedbackBanner.classList.remove("hidden");
+    }
 
-        let state = loadState();
+    async function logActivity(actionType, description) {
+      await supabase.from("activity_logs").insert({
+        actor_id: currentAuth.user.id,
+        actor_name: currentAuth.profile.full_name,
+        actor_role: currentAuth.profile.role,
+        action_type: actionType,
+        description,
+      });
+    }
 
-        function loadState() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (!raw) return getDefaultState();
-                const parsed = JSON.parse(raw);
-                const def = getDefaultState();
-                return {
-                    ...def,
-                    ...parsed,
-                    members: Array.isArray(parsed.members) ? parsed.members : def.members,
-                    sessions: parsed.sessions && typeof parsed.sessions === 'object' ? parsed.sessions : def.sessions,
-                    monthlyContributions: parsed.monthlyContributions && typeof parsed.monthlyContributions === 'object' ? parsed.monthlyContributions : def.monthlyContributions,
-                    specialEvents: Array.isArray(parsed.specialEvents) ? parsed.specialEvents : def.specialEvents,
-                    activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog : def.activityLog
-                };
-            } catch (err) {
-                console.error('Erreur de chargement localStorage :', err);
-                return getDefaultState();
-            }
-        }
+    async function loadProfiles() {
+      const { data, error } = await supabase
+        .from("bureau_profiles")
+        .select("*")
+        .order("created_at", { ascending: true });
 
-        function saveState() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-            } catch (err) {
-                console.error('Erreur de sauvegarde localStorage :', err);
-                showToast('Impossible de sauvegarder dans le navigateur.', true);
-            }
-        }
+      if (error) {
+        notify("Impossible de charger les comptes : " + error.message, "error");
+        return;
+      }
 
-        function addActivity(text) {
-            const now = new Date();
-            const timeStr = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-            state.activityLog.unshift({
-                time: timeStr,
-                role: state.role,
-                text
-            });
-            if (state.activityLog.length > 25) {
-                state.activityLog = state.activityLog.slice(0, 25);
-            }
-            saveState();
-            renderActivityLog();
-        }
-
-        function showToast(message, isError = false) {
-            const box = document.getElementById('toastBox');
-            const msg = document.getElementById('toastMessage');
-            const icon = document.getElementById('toastIcon');
-            if (!box || !msg || !icon) return;
-            msg.textContent = message;
-            icon.className = isError
-                ? 'fa-solid fa-circle-exclamation text-rose-400 dark:text-rose-600'
-                : 'fa-solid fa-circle-check text-emerald-400 dark:text-emerald-600';
-            box.classList.remove('hidden');
-            clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => {
-                box.classList.add('hidden');
-            }, 3000);
-        }
-
-        function formatMoney(amount) {
-            const num = Number(amount) || 0;
-            const formatted = num.toLocaleString('fr-FR');
-            return `${formatted} ${state.currency}`;
-        }
-
-        function formatFrenchWeekdayDate(dateStr) {
-            if (!dateStr) return '';
-            const parts = dateStr.split('-').map(Number);
-            if (parts.length !== 3) return dateStr;
-            const d = new Date(parts[0], parts[1] - 1, parts[2]);
-            const text = d.toLocaleDateString('fr-FR', {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric'
-            });
-            return text.charAt(0).toUpperCase() + text.slice(1);
-        }
-
-        // Calcul du solde global (somme de toutes les contributions mensuelles + spéciales)
-        function calculateGlobalBalance() {
-            let totalMonthly = 0;
-            Object.values(state.monthlyContributions || {}).forEach(monthMap => {
-                Object.values(monthMap || {}).forEach(val => {
-                    totalMonthly += Number(val) || 0;
-                });
-            });
-
-            let totalSpecial = 0;
-            (state.specialEvents || []).forEach(ev => {
-                Object.values(ev.contributions || {}).forEach(val => {
-                    totalSpecial += Number(val) || 0;
-                });
-            });
-
-            return totalMonthly + totalSpecial;
-        }
-
-        // Calcul du nombre total de présences et de la série consécutive (streak) d'un membre
-        function getMemberAttendanceStats(memberId) {
-            const sortedDates = Object.keys(state.sessions || {}).sort();
-            let totalPresences = 0;
-            const sequence = [];
-
-            sortedDates.forEach(dateKey => {
-                const rec = state.sessions[dateKey]?.records?.[memberId];
-                if (rec === 'Présent' || rec === 'Retard') {
-                    totalPresences += 1;
-                    sequence.push(true);
-                } else if (rec === 'Absent') {
-                    sequence.push(false);
+      profilesTbody.innerHTML = data
+        .map((p) => {
+          const isSelf = p.id === currentAuth.user.id;
+          return `
+            <tr>
+              <td class="py-3 px-2">
+                <div class="font-medium text-slate-100">${p.full_name} ${isSelf ? '<span class="text-xs text-emerald-400">(Vous)</span>' : ""}</div>
+                <div class="text-xs text-slate-400">${p.email} · @${p.username}</div>
+              </td>
+              <td class="py-3 px-2">
+                <select data-role-id="${p.id}" ${isSelf ? "disabled" : ""}
+                  class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs">
+                  ${Object.entries(ROLE_LABELS)
+                    .map(([val, label]) => `<option value="${val}" ${p.role === val ? "selected" : ""}>${label}</option>`)
+                    .join("")}
+                </select>
+              </td>
+              <td class="py-3 px-2">
+                <span class="px-2.5 py-1 rounded-full text-xs font-medium ${
+                  p.is_active ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"
+                }">
+                  ${p.is_active ? "Actif" : "Désactivé"}
+                </span>
+              </td>
+              <td class="py-3 px-2 text-right">
+                ${
+                  isSelf
+                    ? '<span class="text-xs text-slate-500">Session active</span>'
+                    : `<button data-toggle-id="${p.id}" data-active="${p.is_active}"
+                        class="px-3 py-1.5 rounded-lg text-xs font-medium border ${
+                          p.is_active
+                            ? "border-rose-500/30 text-rose-300 hover:bg-rose-500/10"
+                            : "border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10"
+                        }">
+                        ${p.is_active ? "Désactiver" : "Réactiver"}
+                      </button>`
                 }
-            });
-
-            let streak = 0;
-            for (let i = sequence.length - 1; i >= 0; i--) {
-                if (sequence[i]) streak += 1;
-                else break;
-            }
-
-            return { totalPresences, streak };
-        }
-
-        function getMemberTotalMonthly(memberId) {
-            let total = 0;
-            Object.values(state.monthlyContributions || {}).forEach(monthMap => {
-                total += Number(monthMap?.[memberId]) || 0;
-            });
-            return total;
-        }
-
-        function getMemberAnnualMonthly(memberId, yearStr) {
-            let total = 0;
-            Object.entries(state.monthlyContributions || {}).forEach(([period, monthMap]) => {
-                if (period.startsWith(yearStr)) {
-                    total += Number(monthMap?.[memberId]) || 0;
-                }
-            });
-            return total;
-        }
-
-        function getMemberTotalSpecial(memberId) {
-            let total = 0;
-            (state.specialEvents || []).forEach(ev => {
-                total += Number(ev.contributions?.[memberId]) || 0;
-            });
-            return total;
-        }
-
-        // =====================================================================
-        // THÈME, DEVISE, RÔLE & NAVIGATION
-        // =====================================================================
-        function applyTheme() {
-            const isDark = state.theme === 'dark';
-            document.documentElement.classList.toggle('dark', isDark);
-            const icon = document.getElementById('themeIcon');
-            const label = document.getElementById('themeLabel');
-            if (icon) {
-                icon.className = isDark
-                    ? 'fa-solid fa-sun text-amber-400'
-                    : 'fa-solid fa-moon text-indigo-600';
-            }
-            if (label) {
-                label.textContent = isDark ? 'Clair' : 'Sombre';
-            }
-        }
-
-        function toggleTheme() {
-            state.theme = state.theme === 'dark' ? 'light' : 'dark';
-            applyTheme();
-            saveState();
-        }
-
-        function changeCurrency(newCurrency) {
-            state.currency = newCurrency;
-            saveState();
-            addActivity(`Devise changée en ${newCurrency}.`);
-            renderAll();
-        }
-
-        function changeRole(newRole) {
-            state.role = newRole;
-            saveState();
-            addActivity(`Rôle actif défini sur ${newRole}.`);
-            renderAll();
-        }
-
-        function switchSection(sectionKey) {
-            const validSections = ['members', 'attendance', 'monthly', 'special'];
-            if (!validSections.includes(sectionKey)) sectionKey = 'members';
-            state.activeSection = sectionKey;
-            saveState();
-
-            validSections.forEach(key => {
-                const secEl = document.getElementById(`section-${key}`);
-                const tabEl = document.getElementById(`tab-${key}`);
-                if (secEl) {
-                    secEl.classList.toggle('hidden', key !== sectionKey);
-                }
-                if (tabEl) {
-                    if (key === sectionKey) {
-                        tabEl.className = 'flex items-center gap-2 px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400 whitespace-nowrap transition cursor-pointer';
-                    } else {
-                        tabEl.className = 'flex items-center gap-2 px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 whitespace-nowrap transition cursor-pointer';
-                    }
-                }
-            });
-        }
-
-        // =====================================================================
-        // SECTION 1 : LISTE DES MEMBRES
-        // =====================================================================
-        function getFilteredMembers() {
-            const q = (document.getElementById('memberSearchInput')?.value || '').trim().toLowerCase();
-            const roleFilter = document.getElementById('memberClubRoleFilter')?.value || 'ALL';
-            const statusFilter = document.getElementById('memberStatusFilter')?.value || 'ALL';
-
-            return state.members.filter(m => {
-                const matchName = !q || m.name.toLowerCase().includes(q);
-                const matchRole = roleFilter === 'ALL' || m.clubRole === roleFilter;
-                const matchStatus = statusFilter === 'ALL' || m.status === statusFilter;
-                return matchName && matchRole && matchStatus;
-            });
-        }
-
-        function getStatusBadgeClass(status) {
-            if (status === 'Actif') return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300';
-            if (status === 'Blessé / Repos') return 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300';
-            return 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300';
-        }
-
-        function renderMembersSection() {
-            const tbody = document.getElementById('membersTableBody');
-            if (!tbody) return;
-
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
-            const addBtn = document.getElementById('btnAddMember');
-            if (addBtn) {
-                addBtn.disabled = !perms.canManageMembers;
-                addBtn.classList.toggle('opacity-50', !perms.canManageMembers);
-                addBtn.classList.toggle('cursor-not-allowed', !perms.canManageMembers);
-            }
-
-            const filtered = getFilteredMembers();
-            if (filtered.length === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="8" class="py-8 px-4 text-center text-slate-500 dark:text-slate-400">
-                            Aucun membre ne correspond aux critères sélectionnés.
-                        </td>
-                    </tr>`;
-                return;
-            }
-
-            tbody.innerHTML = filtered.map(m => {
-                const stats = getMemberAttendanceStats(m.id);
-                const totalMonthly = getMemberTotalMonthly(m.id);
-                const totalSpecial = getMemberTotalSpecial(m.id);
-                const disabledAttr = perms.canManageMembers ? '' : 'disabled';
-                const disabledClass = perms.canManageMembers ? '' : 'opacity-40 cursor-not-allowed';
-
-                return `
-                    <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
-                        <td class="py-3 px-4 font-semibold text-slate-900 dark:text-white whitespace-nowrap">${escapeHtml(m.name)}</td>
-                        <td class="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">${escapeHtml(m.clubRole)}</td>
-                        <td class="py-3 px-4 whitespace-nowrap">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${getStatusBadgeClass(m.status)}">
-                                ${escapeHtml(m.status)}
-                            </span>
-                        </td>
-                        <td class="py-3 px-4 text-center font-bold text-indigo-600 dark:text-indigo-400 whitespace-nowrap">${stats.totalPresences}</td>
-                        <td class="py-3 px-4 text-center whitespace-nowrap">
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
-                                <i class="fa-solid fa-fire text-amber-500 text-[11px]"></i>
-                                ${stats.streak}
-                            </span>
-                        </td>
-                        <td class="py-3 px-4 text-right font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">${formatMoney(totalMonthly)}</td>
-                        <td class="py-3 px-4 text-right font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">${formatMoney(totalSpecial)}</td>
-                        <td class="no-print py-3 px-4 text-right whitespace-nowrap">
-                            <button type="button" ${disabledAttr} onclick="openMemberModal('${m.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition cursor-pointer ${disabledClass}" title="Modifier">
-                                <i class="fa-solid fa-pen"></i>
-                            </button>
-                            <button type="button" ${disabledAttr} onclick="deleteMember('${m.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition cursor-pointer ${disabledClass}" title="Supprimer">
-                                <i class="fa-solid fa-trash"></i>
-                            </button>
-                        </td>
-                    </tr>`;
-            }).join('');
-        }
-
-        function openMemberModal(memberId = null) {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
-            if (!perms.canManageMembers) {
-                showToast('Votre rôle actuel ne permet pas de modifier les membres.', true);
-                return;
-            }
-            const modal = document.getElementById('memberModal');
-            const title = document.getElementById('memberModalTitle');
-            const idInput = document.getElementById('editMemberId');
-            const nameInput = document.getElementById('memberNameInput');
-            const roleInput = document.getElementById('memberClubRoleInput');
-            const statusInput = document.getElementById('memberStatusInput');
-
-            if (memberId) {
-                const member = state.members.find(x => x.id === memberId);
-                if (!member) return;
-                title.textContent = 'Modifier un membre';
-                idInput.value = member.id;
-                nameInput.value = member.name;
-                roleInput.value = member.clubRole;
-                statusInput.value = member.status;
-            } else {
-                title.textContent = 'Enregistrer un nouveau membre';
-                idInput.value = '';
-                nameInput.value = '';
-                roleInput.value = 'Joueur';
-                statusInput.value = 'Actif';
-            }
-
-            modal.classList.remove('hidden');
-            setTimeout(() => nameInput.focus(), 50);
-        }
-
-        function closeMemberModal() {
-            document.getElementById('memberModal')?.classList.add('hidden');
-        }
-
-        function saveMemberFromModal(event) {
-            event.preventDefault();
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
-            if (!perms.canManageMembers) {
-                showToast('Action non autorisée pour ce rôle.', true);
-                return;
-            }
-
-            const idInput = document.getElementById('editMemberId').value;
-            const name = document.getElementById('memberNameInput').value.trim();
-            const clubRole = document.getElementById('memberClubRoleInput').value;
-            const status = document.getElementById('memberStatusInput').value;
-
-            if (!name) {
-                showToast('Veuillez saisir le nom du membre.', true);
-                return;
-            }
-
-            if (idInput) {
-                const idx = state.members.findIndex(m => m.id === idInput);
-                if (idx !== -1) {
-                    state.members[idx] = { ...state.members[idx], name, clubRole, status };
-                    addActivity(`Membre modifié : ${name} (${clubRole}, ${status}).`);
-                    showToast('Membre mis à jour.');
-                }
-            } else {
-                const newId = 'm-' + Date.now();
-                state.members.push({ id: newId, name, clubRole, status });
-                addActivity(`Nouveau membre ajouté : ${name} (${clubRole}).`);
-                showToast('Nouveau membre enregistré.');
-            }
-
-            saveState();
-            closeMemberModal();
-            renderAll();
-        }
-
-        function deleteMember(memberId) {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
-            if (!perms.canManageMembers) {
-                showToast('Action non autorisée pour ce rôle.', true);
-                return;
-            }
-            const member = state.members.find(m => m.id === memberId);
-            if (!member) return;
-            state.members = state.members.filter(m => m.id !== memberId);
-            saveState();
-            addActivity(`Membre retiré : ${member.name}.`);
-            showToast(`${member.name} a été retiré de la liste.`);
-            renderAll();
-        }
-
-        // =====================================================================
-        // SECTION 2 : PRÉSENCES & SÉANCES
-        // =====================================================================
-        function ensureSessionExists(dateStr) {
-            if (!state.sessions[dateStr]) {
-                const defaultRecords = {};
-                state.members.forEach(m => {
-                    defaultRecords[m.id] = m.status === 'Blessé / Repos' ? 'Blessé / Repos' : 'Absent';
-                });
-                state.sessions[dateStr] = {
-                    topic: '',
-                    records: defaultRecords
-                };
-            }
-        }
-
-        function selectSessionDate(dateStr) {
-            if (!dateStr) return;
-            state.currentSessionDate = dateStr;
-            ensureSessionExists(dateStr);
-            saveState();
-            renderAttendanceSection();
-        }
-
-        function stepSessionDate(deltaDays) {
-            const parts = (state.currentSessionDate || '').split('-').map(Number);
-            const base = parts.length === 3 ? new Date(parts[0], parts[1] - 1, parts[2]) : new Date();
-            base.setDate(base.getDate() + deltaDays);
-            const nextStr = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`;
-            selectSessionDate(nextStr);
-        }
-
-        function updateSessionTopic(topic) {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
-            if (!perms.canManageAttendance) {
-                showToast('Votre rôle actuel ne permet pas de modifier la séance.', true);
-                renderAttendanceSection();
-                return;
-            }
-            ensureSessionExists(state.currentSessionDate);
-            state.sessions[state.currentSessionDate].topic = topic.trim();
-            saveState();
-            addActivity(`Thème de séance mis à jour (${state.currentSessionDate}).`);
-        }
-
-        function setMemberAttendanceStatus(memberId, newStatus) {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
-            if (!perms.canManageAttendance) {
-                showToast('Votre rôle actuel ne permet pas de pointer les présences.', true);
-                return;
-            }
-            ensureSessionExists(state.currentSessionDate);
-            state.sessions[state.currentSessionDate].records[memberId] = newStatus;
-            saveState();
-            const member = state.members.find(m => m.id === memberId);
-            if (member) {
-                addActivity(`Présence (${state.currentSessionDate}) : ${member.name} → ${newStatus}.`);
-            }
-            renderMembersSection();
-            renderAttendanceSection();
-        }
-
-        function renderAttendanceSection() {
-            ensureSessionExists(state.currentSessionDate);
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
-
-            const dateInput = document.getElementById('sessionDateInput');
-            const weekdayLabel = document.getElementById('sessionWeekdayLabel');
-            const topicInput = document.getElementById('sessionTopicInput');
-            const roleFilter = document.getElementById('attendanceRoleFilter')?.value || 'ALL';
-            const summaryBar = document.getElementById('attendanceSummaryBar');
-            const tbody = document.getElementById('attendanceTableBody');
-            const historyList = document.getElementById('sessionHistoryList');
-
-            if (dateInput) dateInput.value = state.currentSessionDate;
-            if (weekdayLabel) {
-                weekdayLabel.textContent = `Séance du ${formatFrenchWeekdayDate(state.currentSessionDate)}`;
-            }
-            if (topicInput) {
-                topicInput.value = state.sessions[state.currentSessionDate].topic || '';
-                topicInput.disabled = !perms.canManageAttendance;
-            }
-
-            const visibleMembers = state.members.filter(m => roleFilter === 'ALL' || m.clubRole === roleFilter);
-            const records = state.sessions[state.currentSessionDate].records || {};
-
-            let countPresent = 0;
-            let countLate = 0;
-            let countInjured = 0;
-            let countAbsent = 0;
-
-            visibleMembers.forEach(m => {
-                const st = records[m.id] || 'Absent';
-                if (st === 'Présent') countPresent++;
-                else if (st === 'Retard') countLate++;
-                else if (st === 'Blessé / Repos') countInjured++;
-                else countAbsent++;
-            });
-
-            if (summaryBar) {
-                summaryBar.innerHTML = `
-                    <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900">
-                        <div class="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Présents</div>
-                        <div class="text-lg font-extrabold text-emerald-900 dark:text-emerald-200">${countPresent}</div>
-                    </div>
-                    <div class="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200/70 dark:border-sky-900">
-                        <div class="text-xs font-semibold text-sky-700 dark:text-sky-400">Retards</div>
-                        <div class="text-lg font-extrabold text-sky-900 dark:text-sky-200">${countLate}</div>
-                    </div>
-                    <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-900">
-                        <div class="text-xs font-semibold text-amber-700 dark:text-amber-400">Blessés / Repos</div>
-                        <div class="text-lg font-extrabold text-amber-900 dark:text-amber-200">${countInjured}</div>
-                    </div>
-                    <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200/70 dark:border-rose-900">
-                        <div class="text-xs font-semibold text-rose-700 dark:text-rose-400">Absents</div>
-                        <div class="text-lg font-extrabold text-rose-900 dark:text-rose-200">${countAbsent}</div>
-                    </div>
-                `;
-            }
-
-            const statuses = ['Présent', 'Retard', 'Blessé / Repos', 'Absent'];
-            if (tbody) {
-                tbody.innerHTML = visibleMembers.map(m => {
-                    const currentSt = records[m.id] || 'Absent';
-                    const stats = getMemberAttendanceStats(m.id);
-
-                    const buttonsHtml = statuses.map(st => {
-                        const isActive = currentSt === st;
-                        const activeStyle = isActive
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
-                            : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700';
-                        const disabledAttr = perms.canManageAttendance ? '' : 'disabled';
-                        return `
-                            <button type="button" ${disabledAttr} onclick="setMemberAttendanceStatus('${m.id}', '${st}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer ${activeStyle} ${!perms.canManageAttendance ? 'opacity-50 cursor-not-allowed' : ''}">
-                                ${st}
-                            </button>`;
-                    }).join('');
-
-                    return `
-                        <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
-                            <td class="py-3 px-4 font-semibold text-slate-900 dark:text-white whitespace-nowrap">${escapeHtml(m.name)}</td>
-                            <td class="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap">${escapeHtml(m.clubRole)}</td>
-                            <td class="py-3 px-4 text-center font-bold text-indigo-600 dark:text-indigo-400 whitespace-nowrap">${stats.totalPresences}</td>
-                            <td class="py-3 px-4 text-center font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">${stats.streak}</td>
-                            <td class="py-3 px-4">
-                                <div class="flex flex-wrap gap-1.5">${buttonsHtml}</div>
-                            </td>
-                        </tr>`;
-                }).join('');
-            }
-
-            if (historyList) {
-                const dates = Object.keys(state.sessions || {}).sort().reverse();
-                historyList.innerHTML = dates.map(dKey => {
-                    const active = dKey === state.currentSessionDate;
-                    const cls = active
-                        ? 'bg-indigo-600 text-white border-indigo-600'
-                        : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-indigo-400';
-                    return `
-                        <button type="button" onclick="selectSessionDate('${dKey}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${cls}">
-                            ${formatFrenchWeekdayDate(dKey)}
-                        </button>`;
-                }).join('');
-            }
-        }
-
-        // =====================================================================
-        // SECTION 3 : CONTRIBUTIONS MENSUELLES
-        // =====================================================================
-        function ensureMonthExists(periodStr) {
-            if (!state.monthlyContributions[periodStr]) {
-                state.monthlyContributions[periodStr] = {};
-                state.members.forEach(m => {
-                    state.monthlyContributions[periodStr][m.id] = 0;
-                });
-            }
-        }
-
-        function changeMonthlyPeriod(periodStr) {
-            if (!periodStr) return;
-            state.currentMonth = periodStr;
-            ensureMonthExists(periodStr);
-            saveState();
-            renderMonthlySection();
-        }
-
-        function updateStandardMonthlyFee(val) {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
-            if (!perms.canManageFinance) {
-                showToast('Votre rôle actuel ne permet pas de modifier le tarif mensuel.', true);
-                renderMonthlySection();
-                return;
-            }
-            const parsed = Math.max(0, Number(val) || 0);
-            state.standardMonthlyFee = parsed;
-            saveState();
-            addActivity(`Cotisation mensuelle standard définie à ${formatMoney(parsed)}.`);
-            renderMonthlySection();
-        }
-
-        function toggleUnpaidOnly() {
-            state.unpaidOnlyFilter = !state.unpaidOnlyFilter;
-            saveState();
-            renderMonthlySection();
-        }
-
-        function markFullMonthlyPayment(memberId) {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
-            if (!perms.canManageFinance) {
-                showToast('Votre rôle actuel ne permet pas de valider les paiements.', true);
-                return;
-            }
-            ensureMonthExists(state.currentMonth);
-            state.monthlyContributions[state.currentMonth][memberId] = state.standardMonthlyFee;
-            saveState();
-            const member = state.members.find(m => m.id === memberId);
-            addActivity(`Cotisation ${state.currentMonth} soldée pour ${member ? member.name : 'membre'} (${formatMoney(state.standardMonthlyFee)}).`);
-            renderAll();
-        }
-
-        function setPartialMonthlyPayment(memberId, rawVal) {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
-            if (!perms.canManageFinance) {
-                showToast('Votre rôle actuel ne permet pas de modifier les paiements.', true);
-                renderMonthlySection();
-                return;
-            }
-            ensureMonthExists(state.currentMonth);
-            const amount = Math.max(0, Number(rawVal) || 0);
-            state.monthlyContributions[state.currentMonth][memberId] = amount;
-            saveState();
-            const member = state.members.find(m => m.id === memberId);
-            addActivity(`Montant mensuel (${state.currentMonth}) mis à jour pour ${member ? member.name : 'membre'} : ${formatMoney(amount)}.`);
-            renderHeaderBalance();
-            renderMembersSection();
-            renderMonthlySummaryAndRows();
-        }
-
-        function copyLateMembersList() {
-            ensureMonthExists(state.currentMonth);
-            const monthMap = state.monthlyContributions[state.currentMonth] || {};
-            const lateNames = state.members
-                .filter(m => (Number(monthMap[m.id]) || 0) < state.standardMonthlyFee)
-                .map(m => {
-                    const paid = Number(monthMap[m.id]) || 0;
-                    const rest = Math.max(0, state.standardMonthlyFee - paid);
-                    return `${m.name} (reste : ${formatMoney(rest)})`;
-                });
-
-            if (lateNames.length === 0) {
-                showToast('Tous les membres sont à jour pour ce mois.');
-                return;
-            }
-
-            const textToCopy = `Retardataires cotisation (${state.currentMonth}) : ${lateNames.join(', ')}`;
-            copyTextFallback(textToCopy);
-            showToast('Liste des retardataires copiée.');
-        }
-
-        function copyTextFallback(text) {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.setAttribute('readonly', '');
-            ta.style.position = 'absolute';
-            ta.style.left = '-9999px';
-            document.body.appendChild(ta);
-            ta.select();
-            try {
-                document.execCommand('copy');
-            } catch (e) {
-                console.error('Copie impossible :', e);
-            }
-            document.body.removeChild(ta);
-        }
-
-        function renderMonthlySummaryAndRows() {
-            ensureMonthExists(state.currentMonth);
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
-            const monthMap = state.monthlyContributions[state.currentMonth] || {};
-            const yearStr = (state.currentMonth || '2026-01').split('-')[0];
-            const fee = Number(state.standardMonthlyFee) || 0;
-
-            let totalCollected = 0;
-            let paidFullCount = 0;
-            let lateCount = 0;
-
-            state.members.forEach(m => {
-                const paid = Number(monthMap[m.id]) || 0;
-                totalCollected += paid;
-                if (fee > 0 && paid >= fee) paidFullCount++;
-                else if (fee === 0 && paid > 0) paidFullCount++;
-                else lateCount++;
-            });
-
-            const summaryCards = document.getElementById('monthlySummaryCards');
-            if (summaryCards) {
-                summaryCards.innerHTML = `
-                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-                        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Collecté (${escapeHtml(state.currentMonth)})</div>
-                        <div class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">${formatMoney(totalCollected)}</div>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-                        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Membres à jour</div>
-                        <div class="text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">${paidFullCount} / ${state.members.length}</div>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-                        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">En attente / Partiels</div>
-                        <div class="text-xl font-extrabold text-amber-600 dark:text-amber-400 mt-0.5">${lateCount}</div>
-                    </div>
-                `;
-            }
-
-            const tbody = document.getElementById('monthlyTableBody');
-            if (!tbody) return;
-
-            const list = state.members.filter(m => {
-                const paid = Number(monthMap[m.id]) || 0;
-                if (!state.unpaidOnlyFilter) return true;
-                return paid < fee;
-            });
-
-            if (list.length === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="5" class="py-8 px-4 text-center text-slate-500 dark:text-slate-400">
-                            Aucun membre à afficher pour ce filtre.
-                        </td>
-                    </tr>`;
-                return;
-            }
-
-            tbody.innerHTML = list.map(m => {
-                const paid = Number(monthMap[m.id]) || 0;
-                const annualTotal = getMemberAnnualMonthly(m.id, yearStr);
-
-                let statusBadge = '';
-                if (fee > 0 && paid >= fee) {
-                    statusBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">Payé</span>`;
-                } else if (paid > 0) {
-                    statusBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300">Partiel</span>`;
-                } else {
-                    statusBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">En attente</span>`;
-                }
-
-                const disabledAttr = perms.canManageFinance ? '' : 'disabled';
-                const disabledClass = perms.canManageFinance ? '' : 'opacity-50 cursor-not-allowed';
-
-                return `
-                    <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
-                        <td class="py-3 px-4 font-semibold text-slate-900 dark:text-white whitespace-nowrap">${escapeHtml(m.name)}</td>
-                        <td class="py-3 px-4 whitespace-nowrap">${statusBadge}</td>
-                        <td class="py-3 px-4 text-right font-bold text-slate-900 dark:text-white whitespace-nowrap">${formatMoney(paid)}</td>
-                        <td class="py-3 px-4 text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">${formatMoney(annualTotal)} (${yearStr})</td>
-                        <td class="no-print py-3 px-4 text-right whitespace-nowrap">
-                            <div class="inline-flex items-center justify-end gap-2">
-                                <input type="number" min="0" step="500" value="${paid}" ${disabledAttr} onchange="setPartialMonthlyPayment('${m.id}', this.value)" aria-label="Montant versé par ${escapeHtml(m.name)}" class="w-24 px-2 py-1 text-xs font-semibold rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-right ${disabledClass}">
-                                <button type="button" ${disabledAttr} onclick="markFullMonthlyPayment('${m.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer ${disabledClass}">
-                                    Solder
-                                </button>
-                            </div>
-                        </td>
-                    </tr>`;
-            }).join('');
-        }
-
-        function renderMonthlySection() {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
-            const periodInput = document.getElementById('monthlyPeriodInput');
-            const feeInput = document.getElementById('monthlyFeeInput');
-            const unpaidBtn = document.getElementById('toggleUnpaidOnlyBtn');
-
-            if (periodInput) periodInput.value = state.currentMonth;
-            if (feeInput) {
-                feeInput.value = state.standardMonthlyFee;
-                feeInput.disabled = !perms.canManageFinance;
-            }
-            if (unpaidBtn) {
-                if (state.unpaidOnlyFilter) {
-                    unpaidBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 text-white border border-amber-600 transition cursor-pointer';
-                } else {
-                    unpaidBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-300 dark:border-amber-800 transition cursor-pointer';
-                }
-            }
-
-            renderMonthlySummaryAndRows();
-        }
-
-        // =====================================================================
-        // SECTION 4 : CONTRIBUTIONS SPÉCIALES
-        // =====================================================================
-        function openSpecialEventModal() {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
-            if (!perms.canManageFinance) {
-                showToast('Votre rôle actuel ne permet pas de créer un événement spécial.', true);
-                return;
-            }
-            document.getElementById('specialTitleInput').value = '';
-            document.getElementById('specialModeInput').value = 'libre';
-            document.getElementById('specialFixedAmountInput').value = state.standardMonthlyFee || 5000;
-            document.getElementById('specialGoalInput').value = 100000;
-            toggleFixedAmountField();
-            document.getElementById('specialEventModal').classList.remove('hidden');
-        }
-
-        function closeSpecialEventModal() {
-            document.getElementById('specialEventModal')?.classList.add('hidden');
-        }
-
-        function toggleFixedAmountField() {
-            const mode = document.getElementById('specialModeInput')?.value;
-            const wrapper = document.getElementById('fixedAmountWrapper');
-            if (wrapper) {
-                wrapper.classList.toggle('hidden', mode !== 'fixe');
-            }
-        }
-
-        function createSpecialEvent(event) {
-            event.preventDefault();
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
-            if (!perms.canManageFinance) {
-                showToast('Action non autorisée pour ce rôle.', true);
-                return;
-            }
-            const title = document.getElementById('specialTitleInput').value.trim();
-            const mode = document.getElementById('specialModeInput').value;
-            const fixedAmount = mode === 'fixe' ? Math.max(0, Number(document.getElementById('specialFixedAmountInput').value) || 0) : 0;
-            const goal = Math.max(1, Number(document.getElementById('specialGoalInput').value) || 1000);
-
-            if (!title) {
-                showToast('Veuillez indiquer un titre pour l\'événement.', true);
-                return;
-            }
-
-            const newId = 'evt-' + Date.now();
-            const initContribs = {};
-            state.members.forEach(m => {
-                initContribs[m.id] = 0;
-            });
-
-            state.specialEvents.unshift({
-                id: newId,
-                title,
-                mode,
-                fixedAmount,
-                goal,
-                closed: false,
-                contributions: initContribs
-            });
-            state.selectedSpecialEventId = newId;
-            saveState();
-            closeSpecialEventModal();
-            addActivity(`Événement spécial créé : ${title} (${mode === 'fixe' ? 'fixe' : 'libre'}).`);
-            showToast('Événement spécial créé.');
-            renderAll();
-        }
-
-        function selectSpecialEvent(eventId) {
-            state.selectedSpecialEventId = eventId;
-            saveState();
-            renderSpecialSection();
-        }
-
-        function toggleCloseSpecialEvent(eventId) {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
-            if (!perms.canManageFinance) {
-                showToast('Action non autorisée pour ce rôle.', true);
-                return;
-            }
-            const ev = state.specialEvents.find(e => e.id === eventId);
-            if (!ev) return;
-            ev.closed = !ev.closed;
-            saveState();
-            addActivity(`${ev.closed ? 'Clôture' : 'Réouverture'} de l'événement : ${ev.title}.`);
-            renderSpecialSection();
-        }
-
-        function setSpecialMemberContribution(eventId, memberId, rawVal) {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
-            if (!perms.canManageFinance) {
-                showToast('Action non autorisée pour ce rôle.', true);
-                return;
-            }
-            const ev = state.specialEvents.find(e => e.id === eventId);
-            if (!ev || ev.closed) return;
-            const amount = Math.max(0, Number(rawVal) || 0);
-            ev.contributions[memberId] = amount;
-            saveState();
-            const member = state.members.find(m => m.id === memberId);
-            addActivity(`Contribution "${ev.title}" (${member ? member.name : 'membre'}) : ${formatMoney(amount)}.`);
-            renderHeaderBalance();
-            renderMembersSection();
-            renderSpecialSection();
-        }
-
-        function renderSpecialSection() {
-            const grid = document.getElementById('specialEventsGrid');
-            const detailBox = document.getElementById('specialEventDetailBox');
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
-
-            const createBtn = document.getElementById('btnNewSpecialEvent');
-            if (createBtn) {
-                createBtn.disabled = !perms.canManageFinance;
-                createBtn.classList.toggle('opacity-50', !perms.canManageFinance);
-                createBtn.classList.toggle('cursor-not-allowed', !perms.canManageFinance);
-            }
-
-            if (!grid || !detailBox) return;
-
-            if (!state.specialEvents.length) {
-                grid.innerHTML = `<p class="text-sm text-slate-500 dark:text-slate-400">Aucun événement spécial pour le moment.</p>`;
-                detailBox.innerHTML = '';
-                return;
-            }
-
-            if (!state.specialEvents.some(e => e.id === state.selectedSpecialEventId)) {
-                state.selectedSpecialEventId = state.specialEvents[0].id;
-            }
-
-            grid.innerHTML = state.specialEvents.map(ev => {
-                const totalCollected = Object.values(ev.contributions || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);
-                const pct = Math.min(100, Math.round((totalCollected / Math.max(1, ev.goal)) * 100));
-                const isSelected = ev.id === state.selectedSpecialEventId;
-
-                return `
-                    <div onclick="selectSpecialEvent('${ev.id}')" class="p-4 rounded-xl border transition cursor-pointer ${isSelected
-                        ? 'border-indigo-600 bg-indigo-50/40 dark:bg-indigo-950/30 dark:border-indigo-400'
-                        : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 hover:border-slate-300'}">
-                        <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <div class="font-bold text-slate-900 dark:text-white">${escapeHtml(ev.title)}</div>
-                                <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                    Mode : ${ev.mode === 'fixe' ? `Fixe (${formatMoney(ev.fixedAmount)} / membre)` : 'Contribution libre'}
-                                </div>
-                            </div>
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${ev.closed
-                                ? 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
-                                : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'}">
-                                ${ev.closed ? 'Clôturé' : 'Ouvert'}
-                            </span>
-                        </div>
-                        <div class="mt-3">
-                            <div class="flex justify-between text-xs font-semibold mb-1">
-                                <span class="text-slate-700 dark:text-slate-300">${formatMoney(totalCollected)} / ${formatMoney(ev.goal)}</span>
-                                <span class="text-indigo-600 dark:text-indigo-400">${pct}%</span>
-                            </div>
-                            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-                                <div class="h-full bg-indigo-600 dark:bg-indigo-400 transition-all" style="width: ${pct}%"></div>
-                            </div>
-                        </div>
-                    </div>`;
-            }).join('');
-
-            const activeEvent = state.specialEvents.find(e => e.id === state.selectedSpecialEventId);
-            if (!activeEvent) {
-                detailBox.innerHTML = '';
-                return;
-            }
-
-            const canEditEvent = perms.canManageFinance && !activeEvent.closed;
-            const rowsHtml = state.members.map(m => {
-                const val = Number(activeEvent.contributions?.[m.id]) || 0;
-                const quickFixedBtn = activeEvent.mode === 'fixe'
-                    ? `<button type="button" ${canEditEvent ? '' : 'disabled'} onclick="setSpecialMemberContribution('${activeEvent.id}', '${m.id}', ${activeEvent.fixedAmount})" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer ${canEditEvent ? '' : 'opacity-40 cursor-not-allowed'}">Valider fixe</button>`
-                    : '';
-
-                return `
-                    <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
-                        <td class="py-2.5 px-4 font-semibold text-slate-900 dark:text-white">${escapeHtml(m.name)}</td>
-                        <td class="py-2.5 px-4 text-right font-bold text-slate-900 dark:text-white">${formatMoney(val)}</td>
-                        <td class="no-print py-2.5 px-4 text-right whitespace-nowrap">
-                            <div class="inline-flex items-center justify-end gap-2">
-                                <input type="number" min="0" step="500" value="${val}" ${canEditEvent ? '' : 'disabled'} onchange="setSpecialMemberContribution('${activeEvent.id}', '${m.id}', this.value)" class="w-28 px-2 py-1 text-xs font-semibold rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-right ${canEditEvent ? '' : 'opacity-50 cursor-not-allowed'}">
-                                ${quickFixedBtn}
-                            </div>
-                        </td>
-                    </tr>`;
-            }).join('');
-
-            detailBox.innerHTML = `
-                <div class="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                            Versements — ${escapeHtml(activeEvent.title)}
-                        </h3>
-                        <button type="button" ${perms.canManageFinance ? '' : 'disabled'} onclick="toggleCloseSpecialEvent('${activeEvent.id}')" class="no-print px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer ${perms.canManageFinance ? '' : 'opacity-40 cursor-not-allowed'}">
-                            <i class="fa-solid ${activeEvent.closed ? 'fa-lock-open' : 'fa-lock'} mr-1"></i>
-                            ${activeEvent.closed ? 'Rouvrir l\'événement' : 'Clôturer l\'événement'}
-                        </button>
-                    </div>
-                    <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                    <th class="py-2.5 px-4">Membre</th>
-                                    <th class="py-2.5 px-4 text-right">Versé</th>
-                                    <th class="no-print py-2.5 px-4 text-right">Mise à jour</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs sm:text-sm">${rowsHtml}</tbody>
-                        </table>
-                    </div>
-                </div>`;
-        }
-
-        // =====================================================================
-        // JOURNAL D'ACTIVITÉ & EXPORTS CSV / PDF
-        // =====================================================================
-        function renderActivityLog() {
-            const listEl = document.getElementById('activityLogList');
-            if (!listEl) return;
-            if (!state.activityLog.length) {
-                listEl.innerHTML = `<li class="py-3 text-slate-500 dark:text-slate-400">Aucune activité récente.</li>`;
-                return;
-            }
-            listEl.innerHTML = state.activityLog.slice(0, 10).map(item => `
-                <li class="py-2.5 flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">${escapeHtml(item.role)}</span>
-                        <span class="text-slate-700 dark:text-slate-200">${escapeHtml(item.text)}</span>
-                    </div>
-                    <span class="text-xs text-slate-400">${escapeHtml(item.time)}</span>
-                </li>`).join('');
-        }
-
-        function downloadCSVFile(filename, headers, rows) {
-            const escapeCsv = val => `"${String(val ?? '').replace(/"/g, '""')}"`;
-            const lines = [headers.map(escapeCsv).join(';')];
-            rows.forEach(r => lines.push(r.map(escapeCsv).join(';')));
-            const csvContent = '\uFEFF' + lines.join('\r\n');
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.setAttribute('download', filename);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(url);
-            showToast(`Export CSV généré : ${filename}`);
-        }
-
-        function exportMembersCSV() {
-            const headers = ['Nom', 'Rôle club', 'Statut', 'Total Présences', 'Série (Streak)', `Cumul Mensuel (${state.currency})`, `Cumul Spécial (${state.currency})`];
-            const rows = state.members.map(m => {
-                const st = getMemberAttendanceStats(m.id);
-                return [
-                    m.name,
-                    m.clubRole,
-                    m.status,
-                    st.totalPresences,
-                    st.streak,
-                    getMemberTotalMonthly(m.id),
-                    getMemberTotalSpecial(m.id)
-                ];
-            });
-            downloadCSVFile(`associagest_membres_${state.currentSessionDate}.csv`, headers, rows);
-        }
-
-        function exportAttendanceCSV() {
-            ensureSessionExists(state.currentSessionDate);
-            const sess = state.sessions[state.currentSessionDate];
-            const headers = ['Date séance', 'Jour', 'Thème', 'Membre', 'Rôle', 'Statut séance', 'Total Présences'];
-            const rows = state.members.map(m => [
-                state.currentSessionDate,
-                formatFrenchWeekdayDate(state.currentSessionDate),
-                sess.topic || '',
-                m.name,
-                m.clubRole,
-                sess.records?.[m.id] || 'Absent',
-                getMemberAttendanceStats(m.id).totalPresences
-            ]);
-            downloadCSVFile(`associagest_presences_${state.currentSessionDate}.csv`, headers, rows);
-        }
-
-        function exportMonthlyCSV() {
-            ensureMonthExists(state.currentMonth);
-            const monthMap = state.monthlyContributions[state.currentMonth] || {};
-            const yearStr = (state.currentMonth || '2026-01').split('-')[0];
-            const headers = ['Période', 'Membre', `Montant versé (${state.currency})`, `Tarif standard (${state.currency})`, `Cumul ${yearStr} (${state.currency})`];
-            const rows = state.members.map(m => [
-                state.currentMonth,
-                m.name,
-                Number(monthMap[m.id]) || 0,
-                state.standardMonthlyFee,
-                getMemberAnnualMonthly(m.id, yearStr)
-            ]);
-            downloadCSVFile(`associagest_mensuel_${state.currentMonth}.csv`, headers, rows);
-        }
-
-        function exportSpecialCSV() {
-            const ev = state.specialEvents.find(e => e.id === state.selectedSpecialEventId) || state.specialEvents[0];
-            if (!ev) {
-                showToast('Aucun événement spécial à exporter.', true);
-                return;
-            }
-            const headers = ['Événement', 'Mode', `Objectif (${state.currency})`, 'Membre', `Montant versé (${state.currency})`];
-            const rows = state.members.map(m => [
-                ev.title,
-                ev.mode === 'fixe' ? 'Fixe' : 'Libre',
-                ev.goal,
-                m.name,
-                Number(ev.contributions?.[m.id]) || 0
-            ]);
-            downloadCSVFile(`associagest_special_${ev.id}.csv`, headers, rows);
-        }
-
-        function exportSectionPDF(sectionKey, sectionTitle) {
-            const prevSection = state.activeSection;
-            switchSection(sectionKey);
-            const subtitle = document.getElementById('printSubtitle');
-            if (subtitle) {
-                subtitle.textContent = `${sectionTitle} — Rôle : ${state.role} — Solde global : ${formatMoney(calculateGlobalBalance())} — Généré le ${new Date().toLocaleDateString('fr-FR')}`;
-            }
-            setTimeout(() => {
-                window.print();
-                if (prevSection && prevSection !== sectionKey) {
-                    switchSection(prevSection);
-                }
-            }, 80);
-        }
-
-        // =====================================================================
-        // RÉINITIALISATION SÉCURISÉE & RENDU GLOBAL
-        // =====================================================================
-        function openResetModal() {
-            document.getElementById('resetModal')?.classList.remove('hidden');
-        }
-
-        function closeResetModal() {
-            document.getElementById('resetModal')?.classList.add('hidden');
-        }
-
-        function confirmResetData() {
-            state = getDefaultState();
-            saveState();
-            closeResetModal();
-            showToast('Données réinitialisées.');
-            renderAll();
-        }
-
-        function renderHeaderBalance() {
-            const balanceEl = document.getElementById('headerBalance');
-            if (balanceEl) {
-                balanceEl.textContent = formatMoney(calculateGlobalBalance());
-            }
-        }
-
-        function renderAll() {
-            applyTheme();
-            renderHeaderBalance();
-
-            const currencySel = document.getElementById('currencySelect');
-            if (currencySel) currencySel.value = state.currency;
-
-            const roleSel = document.getElementById('roleSelect');
-            if (roleSel) roleSel.value = state.role;
-
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
-            const permsText = document.getElementById('rolePermissionsText');
-            if (permsText) {
-                permsText.textContent = `${state.role} : ${perms.label}`;
-            }
-
-            document.querySelectorAll('.currency-label').forEach(el => {
-                el.textContent = state.currency;
-            });
-
-            const badgeMembers = document.getElementById('badgeMembersCount');
-            if (badgeMembers) badgeMembers.textContent = state.members.length;
-
-            const badgeSpecial = document.getElementById('badgeSpecialCount');
-            if (badgeSpecial) badgeSpecial.textContent = state.specialEvents.length;
-
-            switchSection(state.activeSection);
-            renderMembersSection();
-            renderAttendanceSection();
-            renderMonthlySection();
-            renderSpecialSection();
-            renderActivityLog();
-        }
-
-        function escapeHtml(str) {
-            return String(str ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        // Démarrage propre de l'application
-        document.addEventListener('DOMContentLoaded', () => {
-            renderAll();
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      // Changement de rôle
+      profilesTbody.querySelectorAll("select[data-role-id]").forEach((sel) => {
+        sel.addEventListener("change", async (e) => {
+          const targetId = e.target.getAttribute("data-role-id");
+          const newRole = e.target.value;
+          const { error: upErr } = await supabase
+            .from("bureau_profiles")
+            .update({ role: newRole, updated_at: new Date().toISOString() })
+            .eq("id", targetId);
+
+          if (upErr) {
+            notify("Erreur lors de la mise à jour du rôle : " + upErr.message, "error");
+          } else {
+            await logActivity("ROLE_UPDATE", `Rôle modifié en ${ROLE_LABELS[newRole]} pour le compte ${targetId}`);
+            notify("Rôle mis à jour avec succès.");
+          }
         });
-    </script>
+      });
+
+      // Activation / Désactivation
+      profilesTbody.querySelectorAll("button[data-toggle-id]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const targetId = btn.getAttribute("data-toggle-id");
+          const currentlyActive = btn.getAttribute("data-active") === "true";
+          const { error: togErr } = await supabase
+            .from("bureau_profiles")
+            .update({ is_active: !currentlyActive, updated_at: new Date().toISOString() })
+            .eq("id", targetId);
+
+          if (togErr) {
+            notify("Erreur : " + togErr.message, "error");
+          } else {
+            await logActivity("ACCOUNT_STATUS", `${!currentlyActive ? "Réactivation" : "Désactivation"} du compte ${targetId}`);
+            notify(!currentlyActive ? "Compte réactivé." : "Compte désactivé.");
+            loadProfiles();
+            loadLogs();
+          }
+        });
+      });
+    }
+
+    async function loadLogs() {
+      const { data } = await supabase
+        .from("activity_logs")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(10);
+
+      if (!data || data.length === 0) {
+        logsList.innerHTML = '<li class="text-slate-500 text-xs">Aucune activité enregistrée pour le moment.</li>';
+        return;
+      }
+
+      logsList.innerHTML = data
+        .map(
+          (l) => `
+          <li class="flex flex-wrap items-center justify-between gap-2 py-2 px-3 rounded-xl bg-slate-950/70 border border-slate-800/80">
+            <span><strong class="text-emerald-400">${l.actor_name}</strong> (${ROLE_LABELS[l.actor_role] || l.actor_role}) — ${l.description}</span>
+            <span class="text-xs text-slate-500">${new Date(l.created_at).toLocaleString("fr-FR")}</span>
+          </li>`
+        )
+        .join("");
+    }
+
+    // Création d'un nouveau compte du bureau
+    document.getElementById("create-account-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const createBtn = document.getElementById("create-btn");
+      createBtn.disabled = true;
+      createBtn.textContent = "Création en cours...";
+
+      const fullName = document.getElementById("new-fullname").value.trim();
+      const username = document.getElementById("new-username").value.trim();
+      const email = document.getElementById("new-email").value.trim();
+      const password = document.getElementById("new-password").value;
+      const role = document.getElementById("new-role").value;
+
+      const { data: signUpData, error: signUpError } = await ephemeralSupabase.auth.signUp({
+        email,
+        password,
+      });
+
+      if (signUpError || !signUpData.user) {
+        notify("Erreur de création Auth : " + (signUpError?.message || "Utilisateur non créé"), "error");
+        createBtn.disabled = false;
+        createBtn.textContent = "Créer le compte";
+        return;
+      }
+
+      const { error: insertError } = await supabase.from("bureau_profiles").insert({
+        id: signUpData.user.id,
+        username,
+        full_name: fullName,
+        email,
+        role,
+        is_active: true,
+        created_by: currentAuth.user.id,
+      });
+
+      if (insertError) {
+        notify("Compte Auth créé mais erreur profil SQL : " + insertError.message, "error");
+      } else {
+        await logActivity("CREATE_BUREAU_ACCOUNT", `Création du compte ${fullName} (${ROLE_LABELS[role]})`);
+        notify(`Compte créé pour ${fullName} (${ROLE_LABELS[role]}).`);
+        e.target.reset();
+        await loadProfiles();
+        await loadLogs();
+      }
+
+      createBtn.disabled = false;
+      createBtn.textContent = "Créer le compte";
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", signOutAndRedirect);
+    document.getElementById("refresh-btn").addEventListener("click", () => {
+      loadProfiles();
+      loadLogs();
+    });
+
+    // Initialisation protégée
+    (async () => {
+      currentAuth = await requireAuthenticatedProfile({ requireBureauAdmin: true });
+      if (!currentAuth) return;
+
+      connectedBadge.textContent = `Connecté : ${currentAuth.profile.full_name} (${currentAuth.roleLabel})`;
+      loadingGuard.classList.add("hidden");
+      appContent.classList.remove("hidden");
+
+      await loadProfiles();
+      await loadLogs();
+    })();
+  </script>
 </body>
 </html>
