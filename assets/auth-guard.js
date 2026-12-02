@@ -1,16 +1,24 @@
 // assets/auth-guard.js
 import { supabase } from "./supabase-client.js";
 
-const FULL_ACCESS_ROLES = ["admin", "president"];
-const SPORT_WRITE_ROLES = ["admin", "president", "vice_president", "secretaire"];
-const FINANCE_WRITE_ROLES = ["admin", "president", "tresorier"];
+export const FULL_ACCESS_ROLES = ["admin", "president"];
+export const SPORT_WRITE_ROLES = ["admin", "president", "vice_president", "secretaire"];
+export const FINANCE_WRITE_ROLES = ["admin", "president", "tresorier"];
+
+export const ROLE_LABELS = {
+  admin: "Super Admin",
+  president: "Président",
+  vice_president: "Vice-président",
+  secretaire: "Secrétaire",
+  tresorier: "Trésorier",
+};
 
 export async function requireAuthenticatedProfile({ requireBureauAdmin = false } = {}) {
   const { data: { session }, error: sessionError } = await supabase.auth.getSession();
 
   if (sessionError || !session) {
-    const target = encodeURIComponent(window.location.pathname.split("/").pop() || "index.html");
-    window.location.replace(`login.html?next=${target}`);
+    const currentFile = window.location.pathname.split("/").pop() || "index.html";
+    window.location.replace(`login.html?next=${encodeURIComponent(currentFile)}`);
     return null;
   }
 
@@ -32,12 +40,19 @@ export async function requireAuthenticatedProfile({ requireBureauAdmin = false }
   }
 
   return {
+    session,
     user: session.user,
     profile,
+    roleLabel: ROLE_LABELS[profile.role] || profile.role,
     permissions: {
       canManageBureau: FULL_ACCESS_ROLES.includes(profile.role),
       canEditMembersAndSessions: SPORT_WRITE_ROLES.includes(profile.role),
       canEditContributions: FINANCE_WRITE_ROLES.includes(profile.role),
     },
   };
+}
+
+export async function signOutAndRedirect() {
+  await supabase.auth.signOut();
+  window.location.replace("login.html");
 }
