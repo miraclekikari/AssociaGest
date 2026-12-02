@@ -3,29 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ParapsyGest - Suivi des Parapsychologues, Séances & Contributions</title>
-    <!-- Chargement de Tailwind CSS -->
+    <title>AssociaGest - Gestion de Club Sportif, Présences & Contributions</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Chargement de FontAwesome pour les icônes -->
+    <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Police Google Fonts : Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
             theme: {
                 extend: {
                     fontFamily: {
                         sans: ['Inter', 'sans-serif'],
-                    },
-                    colors: {
-                        mystic: {
-                            50: '#f5f3ff',
-                            100: '#ede9fe',
-                            500: '#7c3aed',
-                            600: '#6d28d9',
-                            700: '#5b21b6',
-                            900: '#2e1065',
-                        }
                     }
                 }
             }
@@ -34,357 +24,501 @@
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
-    <!-- Barre de navigation supérieure -->
-    <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-            <!-- Logo et Titre -->
-            <div class="flex items-center gap-3">
-                <div class="bg-gradient-to-br from-indigo-500 to-purple-600 text-white p-2.5 rounded-xl shadow-md shadow-indigo-500/30 border border-indigo-400/30">
-                    <i class="fa-solid fa-eye text-xl"></i>
-                </div>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <h1 class="font-bold text-lg sm:text-xl text-white leading-tight tracking-tight">ParapsyGest</h1>
-                        <span class="hidden sm:inline-block px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-full">Cercle & Séances</span>
+    <!-- EN-TÊTE PRINCIPAL (Navigation & Actions Globales) -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="h-16 flex items-center justify-between gap-4">
+                <!-- Logo & Identité -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 text-white flex items-center justify-center shadow-md shadow-indigo-500/20">
+                        <i class="fa-solid fa-trophy text-lg"></i>
                     </div>
-                    <p class="text-xs text-slate-400 hidden sm:block">Présences des parapsychologues par séance & cotisations</p>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="font-extrabold text-lg sm:text-xl text-slate-900 tracking-tight">AssociaGest</h1>
+                            <span class="hidden sm:inline-block px-2 py-0.5 text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/70 rounded-full">Club Sportif</span>
+                        </div>
+                        <p class="text-xs text-slate-500 hidden md:block">Suivi des séances, cotisations mensuelles & événements</p>
+                    </div>
+                </div>
+
+                <!-- Contrôles globaux : Devise, Réinitialiser, Ajouter un membre -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- Sélecteur de devise -->
+                    <div class="flex items-center bg-slate-100 rounded-xl px-2.5 py-1.5 border border-slate-200">
+                        <i class="fa-solid fa-coins text-amber-500 text-xs mr-1.5"></i>
+                        <select id="currencySelect" onchange="changeCurrency(this.value)" class="bg-transparent text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none cursor-pointer">
+                            <option value="FCFA">FCFA</option>
+                            <option value="€">EUR (€)</option>
+                            <option value="$">USD ($)</option>
+                        </select>
+                    </div>
+
+                    <!-- Bouton Réinitialiser Démo -->
+                    <button onclick="askResetDemo()" title="Réinitialiser les données de démonstration" class="p-2 sm:px-3 sm:py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 rounded-xl text-xs font-medium transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span class="hidden lg:inline">Démo</span>
+                    </button>
+
+                    <!-- Bouton Ajouter un membre -->
+                    <button onclick="openMemberModal()" class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition shadow-sm shadow-indigo-600/20">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span class="hidden sm:inline">Ajouter un membre</span>
+                        <span class="sm:hidden">Membre</span>
+                    </button>
                 </div>
             </div>
 
-            <!-- Actions globales et Devise -->
-            <div class="flex items-center gap-2 sm:gap-3">
-                <!-- Sélecteur de devise -->
-                <div class="flex items-center bg-slate-800 rounded-xl px-2.5 py-1.5 border border-slate-700">
-                    <i class="fa-solid fa-coins text-amber-400 text-xs mr-1.5"></i>
-                    <select id="currencySelect" onchange="changeCurrency(this.value)" class="bg-transparent text-xs sm:text-sm font-medium text-slate-200 focus:outline-none cursor-pointer">
-                        <option value="FCFA" class="bg-slate-800 text-white">FCFA</option>
-                        <option value="€" class="bg-slate-800 text-white">EUR (€)</option>
-                        <option value="$" class="bg-slate-800 text-white">USD ($)</option>
-                    </select>
-                </div>
-
-                <!-- Bouton Exporter CSV -->
-                <button onclick="exportToCSV()" title="Exporter le bilan de la séance en CSV" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition shadow-sm">
-                    <i class="fa-solid fa-file-csv text-emerald-400"></i>
-                    <span class="hidden md:inline">Exporter CSV</span>
+            <!-- BARRE DE NAVIGATION EN 3 ONGLETS / PAGES DISTINCTES -->
+            <nav aria-label="Navigation principale" class="flex items-center gap-1 sm:gap-2 overflow-x-auto pt-1 pb-0 -mb-px">
+                <button onclick="switchTab('attendance')" id="tab-btn-attendance" class="tab-btn group flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap transition">
+                    <i class="fa-solid fa-calendar-check text-sm"></i>
+                    <span>1. Présences & Séances</span>
                 </button>
-
-                <!-- Bouton Ajouter un parapsychologue -->
-                <button onclick="openMemberModal()" class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition shadow-md shadow-indigo-600/30">
-                    <i class="fa-solid fa-user-plus"></i>
-                    <span class="hidden sm:inline">Ajouter un parapsychologue</span>
-                    <span class="sm:hidden">Ajouter</span>
+                <button onclick="switchTab('monthly')" id="tab-btn-monthly" class="tab-btn group flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300 whitespace-nowrap transition">
+                    <i class="fa-solid fa-calendar-days text-sm"></i>
+                    <span>2. Contributions Mensuelles</span>
                 </button>
-            </div>
+                <button onclick="switchTab('special')" id="tab-btn-special" class="tab-btn group flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300 whitespace-nowrap transition">
+                    <i class="fa-solid fa-gift text-sm"></i>
+                    <span>3. Contributions Spéciales</span>
+                    <span id="navSpecialCount" class="ml-1 px-1.5 py-0.5 text-[10px] font-bold bg-slate-100 text-slate-600 rounded-full">0</span>
+                </button>
+            </nav>
         </div>
     </header>
 
-    <!-- Contenu Principal -->
-    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <!-- CONTENU PRINCIPAL -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
 
-        <!-- Section 0 : Gestion de la Séance (Date, Jour de la semaine, Navigation, Thème) -->
-        <section aria-label="Sélection de la séance" class="bg-gradient-to-r from-indigo-950 via-slate-900 to-indigo-950 text-white rounded-2xl p-5 sm:p-6 shadow-lg border border-indigo-800/60">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                
-                <!-- Affichage du Jour et de la Date de la séance -->
-                <div class="space-y-1.5">
-                    <div class="flex items-center gap-2 text-amber-400 text-xs font-semibold uppercase tracking-wider">
-                        <i class="fa-solid fa-calendar-day"></i>
-                        <span>Feuille de présence avec moi</span>
-                        <span id="todayBadge" class="hidden ml-1 px-2 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-full text-[10px]">Aujourd'hui</span>
-                    </div>
-                    <h2 id="formattedSessionDate" class="text-xl sm:text-2xl font-bold text-white tracking-tight">
-                        Séance du ...
-                    </h2>
-                    <p class="text-xs sm:text-sm text-indigo-200/80">
-                        Sélectionnez une date pour pointer la présence des parapsychologues présents lors de cette séance.
-                    </p>
-                </div>
-
-                <!-- Contrôles de date et historique -->
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <!-- Bouton Jour Précédent -->
-                    <button onclick="shiftSessionDate(-1)" title="Jour précédent" class="p-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl border border-white/10 transition">
-                        <i class="fa-solid fa-chevron-left text-sm"></i>
-                    </button>
-
-                    <!-- Sélecteur de Date -->
-                    <div class="relative">
-                        <input type="date" id="sessionDateInput" onchange="changeSessionDate(this.value)" class="px-3.5 py-2 bg-white/10 hover:bg-white/15 text-white border border-white/20 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer [color-scheme:dark]">
-                    </div>
-
-                    <!-- Bouton Jour Suivant -->
-                    <button onclick="shiftSessionDate(1)" title="Jour suivant" class="p-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl border border-white/10 transition">
-                        <i class="fa-solid fa-chevron-right text-sm"></i>
-                    </button>
-
-                    <!-- Bouton Aujourd'hui -->
-                    <button onclick="goToToday()" class="px-3 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/30 rounded-xl text-xs sm:text-sm font-medium transition">
-                        Aujourd'hui
-                    </button>
-
-                    <!-- Bouton Historique des séances -->
-                    <button onclick="openHistoryModal()" class="flex items-center gap-2 px-3.5 py-2 bg-indigo-600/80 hover:bg-indigo-500 text-white border border-indigo-400/30 rounded-xl text-xs sm:text-sm font-medium transition">
-                        <i class="fa-solid fa-clock-rotate-left"></i>
-                        <span>Historique (<span id="totalSessionsBadge">0</span>)</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Note / Thème de la séance + Actions de pointage rapide -->
-            <div class="mt-5 pt-4 border-t border-white/10 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-                <div class="flex-grow flex items-center gap-2.5 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 focus-within:border-amber-400/60 focus-within:bg-white/10 transition">
-                    <i class="fa-solid fa-feather-pointed text-amber-400 text-sm"></i>
-                    <input type="text" id="sessionNoteInput" oninput="saveSessionNote(this.value)" placeholder="Thème ou observation de la séance du jour (ex: Travail sur la télépathie et radiesthésie)..." class="w-full bg-transparent text-xs sm:text-sm text-white placeholder-indigo-200/50 focus:outline-none">
-                </div>
-
-                <div class="flex items-center gap-2 shrink-0">
-                    <button onclick="markAllPresence(true)" class="flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 rounded-xl text-xs font-medium transition">
-                        <i class="fa-solid fa-check-double"></i>
-                        <span>Tous présents</span>
-                    </button>
-                    <button onclick="markAllPresence(false)" class="flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3 py-2 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 rounded-xl text-xs font-medium transition">
-                        <i class="fa-solid fa-xmark"></i>
-                        <span>Tous absents</span>
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <!-- Section 1 : Tableau de bord / Statistiques en temps réel -->
-        <section aria-label="Statistiques" class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+        <!-- ===================================================================== -->
+        <!-- PAGE 1 : PRÉSENCES & SÉANCES (100% dédié aux présences, sans argent)  -->
+        <!-- ===================================================================== -->
+        <div id="view-attendance" class="space-y-6">
             
-            <!-- Carte 1 : Total des parapsychologues -->
-            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex items-center justify-between transition hover:shadow-md">
-                <div>
-                    <p class="text-sm font-medium text-slate-500">Parapsychologues inscrits</p>
-                    <div class="mt-2 flex items-baseline gap-2">
-                        <span id="statTotalMembers" class="text-3xl font-bold text-slate-900">0</span>
-                        <span class="text-xs font-medium text-slate-400">membres du cercle</span>
-                    </div>
-                    <p class="mt-2 text-xs text-slate-500 flex items-center gap-1.5">
-                        <i class="fa-solid fa-calendar-check text-indigo-500"></i>
-                        <span id="statRecordedSessions">0 séance(s) enregistrée(s)</span>
-                    </p>
-                </div>
-                <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl shrink-0">
-                    <i class="fa-solid fa-users"></i>
-                </div>
-            </div>
-
-            <!-- Carte 2 : Présents à la séance sélectionnée -->
-            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between transition hover:shadow-md">
-                <div class="flex items-start justify-between">
-                    <div>
-                        <p class="text-sm font-medium text-slate-500">Présents à cette séance</p>
-                        <div class="mt-2 flex items-baseline gap-2.5">
-                            <span id="statPresentCount" class="text-3xl font-bold text-emerald-600">0 / 0</span>
-                            <span id="statPresentPercent" class="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-                                0%
-                            </span>
+            <!-- En-tête de séance -->
+            <section class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-xs">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2 text-indigo-600 text-xs font-bold uppercase tracking-wider">
+                            <i class="fa-solid fa-stopwatch"></i>
+                            <span>Feuille d'appel & Entraînement</span>
+                            <span id="todayBadge" class="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[10px] font-semibold">Aujourd'hui</span>
                         </div>
+                        <h2 id="formattedSessionDate" class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                            Séance du Mercredi 2 décembre 2026
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-500">
+                            Pointez uniquement la présence sportive des membres pour la date sélectionnée.
+                        </p>
                     </div>
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shrink-0">
+
+                    <!-- Navigation entre les dates & Historique -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="shiftSessionDate(-1)" title="Jour précédent" class="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl border border-slate-200 transition">
+                            <i class="fa-solid fa-chevron-left text-sm"></i>
+                        </button>
+                        <input type="date" id="sessionDateInput" onchange="changeSessionDate(this.value)" class="px-3.5 py-2 bg-slate-50 hover:bg-white text-slate-800 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 cursor-pointer">
+                        <button onclick="shiftSessionDate(1)" title="Jour suivant" class="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl border border-slate-200 transition">
+                            <i class="fa-solid fa-chevron-right text-sm"></i>
+                        </button>
+                        <button onclick="goToDefaultToday()" class="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs sm:text-sm font-semibold transition">
+                            Aujourd'hui
+                        </button>
+                        <button onclick="openHistoryModal()" class="flex items-center gap-2 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-semibold transition shadow-xs">
+                            <i class="fa-solid fa-clock-rotate-left text-indigo-400"></i>
+                            <span>Historique (<span id="totalSessionsBadge">0</span>)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Lieu / Thème de la séance sportive -->
+                <div class="mt-5 pt-4 border-t border-slate-100 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                    <div class="flex-grow flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 focus-within:bg-white focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 transition">
+                        <i class="fa-solid fa-location-dot text-indigo-500 text-sm"></i>
+                        <input type="text" id="sessionNoteInput" oninput="saveSessionNote(this.value)" placeholder="Lieu / Thème de la séance sportive (ex: Stade Municipal - Endurance & Match amical)..." class="w-full bg-transparent text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none">
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="markAllPresence(true)" class="flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-semibold transition">
+                            <i class="fa-solid fa-check-double"></i>
+                            <span>Tout marquer présent</span>
+                        </button>
+                        <button onclick="markAllPresence(false)" class="flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 rounded-xl text-xs font-semibold transition">
+                            <i class="fa-solid fa-rotate-right"></i>
+                            <span>Tout décocher</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Cartes KPI Présences -->
+            <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-medium text-slate-500">Total Membres</p>
+                        <p id="kpiAttTotal" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</p>
+                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-medium text-slate-500">Présents (séance)</p>
+                        <p id="kpiAttPresent" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
                         <i class="fa-solid fa-user-check"></i>
                     </div>
                 </div>
-                <!-- Barre de progression présence -->
-                <div class="mt-4">
-                    <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                        <div id="statPresentBar" class="bg-emerald-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-medium text-slate-500">Absents (séance)</p>
+                        <p id="kpiAttAbsent" class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-1">0</p>
+                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-user-xmark"></i>
                     </div>
                 </div>
-            </div>
 
-            <!-- Carte 3 : Contributions financières -->
-            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between transition hover:shadow-md">
-                <div class="flex items-start justify-between">
-                    <div>
-                        <p class="text-sm font-medium text-slate-500">Contributions reçues</p>
-                        <div class="mt-2 flex items-baseline gap-2">
-                            <span id="statTotalAmount" class="text-2xl sm:text-3xl font-bold text-amber-600">0 FCFA</span>
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-xs sm:text-sm font-medium text-slate-500">Taux du jour</p>
+                            <p id="kpiAttRate" class="text-2xl sm:text-3xl font-extrabold text-blue-600 mt-1">0%</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-chart-pie"></i>
                         </div>
                     </div>
-                    <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl shrink-0">
-                        <i class="fa-solid fa-hand-holding-dollar"></i>
+                    <div class="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
+                        <div id="kpiAttBar" class="bg-emerald-500 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
                     </div>
                 </div>
-                <div class="mt-3 flex items-center justify-between text-xs text-slate-500">
-                    <span>Contributeurs : <strong id="statContributorsCount" class="text-slate-700">0 / 0</strong></span>
-                    <span id="statExpectedAmount" class="text-slate-400">Attendu : 0</span>
-                </div>
-            </div>
+            </section>
 
-        </section>
-
-        <!-- Section 2 : Barre d'outils (Recherche, Filtres, Actions de réinitialisation) -->
-        <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                
-                <!-- Recherche -->
+            <!-- Barre de recherche & Filtres Présences -->
+            <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div class="relative flex-grow max-w-md">
-                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                        <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm"></i>
-                    </div>
-                    <input type="text" id="searchInput" oninput="handleSearch(this.value)" placeholder="Rechercher un parapsychologue, une spécialité..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="attSearchInput" oninput="attSearch = this.value.toLowerCase(); renderAttendanceTab();" placeholder="Rechercher un membre, un poste sportif..." class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
                 </div>
 
-                <!-- Boutons d'actions -->
-                <div class="flex flex-wrap items-center gap-2">
-                    <button onclick="askResetSampleData()" class="flex items-center gap-2 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium transition">
-                        <i class="fa-solid fa-rotate"></i>
-                        <span>Réinitialiser les exemples</span>
+                <div class="flex items-center gap-2 overflow-x-auto">
+                    <button onclick="setAttFilter('all')" data-att-filter="all" class="att-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 text-white transition whitespace-nowrap">
+                        Tous (<span id="att-count-all">0</span>)
                     </button>
-                    <button onclick="askClearAll()" class="flex items-center gap-2 px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 rounded-xl text-xs sm:text-sm font-medium transition">
-                        <i class="fa-solid fa-trash-can"></i>
-                        <span>Vider la liste</span>
+                    <button onclick="setAttFilter('present')" data-att-filter="present" class="att-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap">
+                        Présents (<span id="att-count-present">0</span>)
+                    </button>
+                    <button onclick="setAttFilter('absent')" data-att-filter="absent" class="att-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap">
+                        Absents (<span id="att-count-absent">0</span>)
                     </button>
                 </div>
-            </div>
+            </section>
 
-            <!-- Pilules de filtres -->
-            <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar" id="filterButtons">
-                <button onclick="setFilter('all')" data-filter="all" class="filter-btn active px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap bg-slate-900 text-white">
-                    Tous (<span id="count-all">0</span>)
-                </button>
-                <button onclick="setFilter('present')" data-filter="present" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200">
-                    Présents à cette séance (<span id="count-present">0</span>)
-                </button>
-                <button onclick="setFilter('absent')" data-filter="absent" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200">
-                    Absents à cette séance (<span id="count-absent">0</span>)
-                </button>
-                <button onclick="setFilter('contributed')" data-filter="contributed" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200">
-                    Ont contribué (<span id="count-contributed">0</span>)
-                </button>
-                <button onclick="setFilter('pending')" data-filter="pending" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200">
-                    Non contribués (<span id="count-pending">0</span>)
-                </button>
-            </div>
-        </section>
+            <!-- Tableau des Présences (Aucune colonne financière) -->
+            <section class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+                <div class="hidden md:block overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                                <th class="py-3.5 px-6">Membre</th>
+                                <th class="py-3.5 px-4">Rôle / Poste sportif</th>
+                                <th class="py-3.5 px-4 text-center">Assiduité globale</th>
+                                <th class="py-3.5 px-4 text-center">Pointage (<span id="attTableDateLabel">Séance</span>)</th>
+                                <th class="py-3.5 px-6 text-right">Fiche</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+                <div id="attMobileList" class="md:hidden divide-y divide-slate-100"></div>
+                <div id="attEmptyState" class="hidden py-12 px-4 text-center">
+                    <p class="text-sm font-semibold text-slate-700">Aucun membre trouvé pour ce filtre.</p>
+                </div>
+            </section>
+        </div>
 
-        <!-- Section 3 : Liste des parapsychologues -->
-        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <!-- ===================================================================== -->
+        <!-- PAGE 2 : CONTRIBUTIONS MENSUELLES                                     -->
+        <!-- ===================================================================== -->
+        <div id="view-monthly" class="hidden space-y-6">
             
-            <!-- Vue Tableau (Desktop & Tablette) -->
-            <div class="hidden md:block overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                            <th class="py-3.5 px-6">Parapsychologue & Spécialité</th>
-                            <th class="py-3.5 px-4 text-center">Assiduité globale</th>
-                            <th class="py-3.5 px-4 text-center">Présence (<span id="tableDateHeader">Séance</span>)</th>
-                            <th class="py-3.5 px-4 text-right">Cotisation</th>
-                            <th class="py-3.5 px-4 text-center">Contribution</th>
-                            <th class="py-3.5 px-6 text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="membersTableBody" class="divide-y divide-slate-100 text-sm">
-                        <!-- Généré dynamiquement par JS -->
-                    </tbody>
-                </table>
-            </div>
+            <!-- En-tête Mensuel -->
+            <section class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-xs">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2 text-indigo-600 text-xs font-bold uppercase tracking-wider">
+                            <i class="fa-solid fa-wallet"></i>
+                            <span>Trésorerie & Cotisations Régulières</span>
+                        </div>
+                        <h2 id="monthlyHeadingTitle" class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                            Cotisations — Décembre 2026
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-500">
+                            Suivez les versements mensuels de chaque membre indépendamment des séances.
+                        </p>
+                    </div>
 
-            <!-- Vue Cartes (Mobile) -->
-            <div id="membersMobileList" class="md:hidden divide-y divide-slate-100">
+                    <!-- Sélecteur de Mois, Montant Standard & Export CSV -->
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2">
+                            <i class="fa-regular fa-calendar text-indigo-600 text-sm"></i>
+                            <input type="month" id="monthPickerInput" onchange="changeSelectedMonth(this.value)" class="bg-transparent text-sm font-bold text-slate-800 focus:outline-none cursor-pointer">
+                        </div>
+
+                        <div class="flex items-center gap-2 bg-indigo-50/70 border border-indigo-200 rounded-xl px-3 py-1.5">
+                            <label for="standardMonthlyFeeInput" class="text-xs font-semibold text-indigo-800 whitespace-nowrap">Tarif mensuel :</label>
+                            <input type="number" id="standardMonthlyFeeInput" min="0" step="any" onchange="updateStandardMonthlyFee(this.value)" class="w-24 px-2 py-1 bg-white border border-indigo-200 rounded-lg text-xs sm:text-sm font-bold text-slate-900 text-right focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <span id="monthlyFeeCurrencyLabel" class="text-xs font-bold text-indigo-700">FCFA</span>
+                        </div>
+
+                        <button onclick="exportMonthlyCSV()" class="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition shadow-xs">
+                            <i class="fa-solid fa-file-csv"></i>
+                            <span>Exporter CSV Mensuel</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Cartes KPI Mensuelles -->
+            <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs">
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs sm:text-sm font-medium text-slate-500">Membres à jour</p>
+                        <span id="kpiMonthPercentBadge" class="px-2 py-0.5 text-xs font-bold bg-emerald-50 text-emerald-700 rounded-lg border border-emerald-200">0%</span>
+                    </div>
+                    <p id="kpiMonthPaidCount" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-2">0 / 0</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs">
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs sm:text-sm font-medium text-slate-500">En attente</p>
+                        <i class="fa-solid fa-hourglass-half text-amber-500"></i>
+                    </div>
+                    <p id="kpiMonthPendingCount" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-2">0</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs">
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs sm:text-sm font-medium text-slate-500">Collecté ce mois-ci</p>
+                        <i class="fa-solid fa-sack-dollar text-indigo-600"></i>
+                    </div>
+                    <p id="kpiMonthCollected" class="text-xl sm:text-2xl font-extrabold text-indigo-700 mt-2">0 FCFA</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs">
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs sm:text-sm font-medium text-slate-500">Reste à percevoir</p>
+                        <i class="fa-solid fa-scale-unbalanced text-slate-400"></i>
+                    </div>
+                    <p id="kpiMonthRemaining" class="text-xl sm:text-2xl font-extrabold text-slate-700 mt-2">0 FCFA</p>
+                </div>
+            </section>
+
+            <!-- Recherche & Filtres Mensuels -->
+            <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="relative flex-grow max-w-md">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="monthSearchInput" oninput="monthSearch = this.value.toLowerCase(); renderMonthlyTab();" placeholder="Rechercher un membre..." class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                </div>
+
+                <div class="flex items-center gap-2 overflow-x-auto">
+                    <button onclick="setMonthFilter('all')" data-month-filter="all" class="month-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 text-white transition whitespace-nowrap">
+                        Tous (<span id="month-count-all">0</span>)
+                    </button>
+                    <button onclick="setMonthFilter('paid')" data-month-filter="paid" class="month-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap">
+                        Payé (<span id="month-count-paid">0</span>)
+                    </button>
+                    <button onclick="setMonthFilter('pending')" data-month-filter="pending" class="month-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap">
+                        En attente (<span id="month-count-pending">0</span>)
+                    </button>
+                </div>
+            </section>
+
+            <!-- Tableau des Contributions Mensuelles -->
+            <section class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+                <div class="hidden md:block overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                                <th class="py-3.5 px-6">Membre</th>
+                                <th class="py-3.5 px-4 text-center">Statut du mois</th>
+                                <th class="py-3.5 px-4 text-right">Montant versé</th>
+                                <th class="py-3.5 px-4 text-center">Date de paiement</th>
+                                <th class="py-3.5 px-4 text-right">Cumul annuel (<span id="annualYearHeader">2026</span>)</th>
+                                <th class="py-3.5 px-6 text-right">Validation rapide</th>
+                            </tr>
+                        </thead>
+                        <tbody id="monthlyTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+                <div id="monthlyMobileList" class="md:hidden divide-y divide-slate-100"></div>
+                <div id="monthlyEmptyState" class="hidden py-12 px-4 text-center">
+                    <p class="text-sm font-semibold text-slate-700">Aucun membre correspondant à votre recherche.</p>
+                </div>
+            </section>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- PAGE 3 : CONTRIBUTIONS SPÉCIALES (Événements, Équipements, Mariage)   -->
+        <!-- ===================================================================== -->
+        <div id="view-special" class="hidden space-y-6">
+            
+            <!-- En-tête Contributions Spéciales -->
+            <section class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2 text-indigo-600 text-xs font-bold uppercase tracking-wider">
+                        <i class="fa-solid fa-star"></i>
+                        <span>Cagnottes & Projets Exceptionnels</span>
+                    </div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                        Contributions Spéciales
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-500">
+                        Créez et suivez des cagnottes dédiées (équipements sportifs, mariage d'un membre, tournoi, solidarité...).
+                    </p>
+                </div>
+
+                <button onclick="openSpecialEventModal()" class="flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition shadow-sm shadow-indigo-600/20 shrink-0">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Nouvel événement spécial</span>
+                </button>
+            </section>
+
+            <!-- Cartes cliquables des événements spéciaux -->
+            <section id="specialEventsCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 <!-- Généré dynamiquement par JS -->
-            </div>
+            </section>
 
-            <!-- État vide -->
-            <div id="emptyState" class="hidden py-12 px-4 text-center">
-                <div class="w-16 h-16 bg-indigo-50 text-indigo-400 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl">
-                    <i class="fa-solid fa-eye-slash"></i>
-                </div>
-                <h3 class="text-base font-semibold text-slate-800">Aucun parapsychologue trouvé</h3>
-                <p class="text-sm text-slate-500 mt-1 max-w-sm mx-auto">Modifiez vos critères de recherche/filtre ou inscrivez un nouveau parapsychologue pour vos séances.</p>
-                <div class="mt-5 flex justify-center gap-3">
-                    <button onclick="openMemberModal()" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-medium transition">
-                        <i class="fa-solid fa-plus"></i> Ajouter un parapsychologue
-                    </button>
-                    <button onclick="loadSampleData()" id="restoreSampleBtn" class="hidden inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-xl text-sm font-medium transition">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i> Charger des exemples
-                    </button>
-                </div>
-            </div>
+            <!-- Détail & Liste des participants de l'événement actif -->
+            <section id="activeSpecialEventPanel" class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+                <!-- En-tête de l'événement sélectionné -->
+                <div class="p-5 sm:p-6 bg-slate-50/70 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 id="activeEventTitle" class="text-lg sm:text-xl font-extrabold text-slate-900">Titre de l'événement</h3>
+                            <span id="activeEventDateBadge" class="px-2.5 py-0.5 text-xs font-semibold bg-white text-slate-600 border border-slate-200 rounded-full">Échéance</span>
+                        </div>
+                        <p id="activeEventMeta" class="text-xs sm:text-sm text-slate-500">Détails de la participation</p>
+                    </div>
 
-        </section>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="bg-white px-4 py-2 rounded-xl border border-slate-200 text-right">
+                            <span class="block text-[11px] font-medium text-slate-400 uppercase">Total récolté</span>
+                            <span id="activeEventCollectedTotal" class="text-base sm:text-lg font-extrabold text-emerald-600">0 FCFA</span>
+                        </div>
+                        <button onclick="askDeleteActiveSpecialEvent()" title="Supprimer cet événement spécial" class="p-2.5 bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 rounded-xl transition">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Barre de recherche & filtre de l'événement -->
+                <div class="p-4 sm:px-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="relative flex-grow max-w-md">
+                        <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="specialSearchInput" oninput="specialSearch = this.value.toLowerCase(); renderSpecialTab();" placeholder="Rechercher un membre..." class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button onclick="setSpecialFilter('all')" data-special-filter="all" class="special-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white transition">
+                            Tous (<span id="sp-count-all">0</span>)
+                        </button>
+                        <button onclick="setSpecialFilter('contributed')" data-special-filter="contributed" class="special-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                            Ont contribué (<span id="sp-count-yes">0</span>)
+                        </button>
+                        <button onclick="setSpecialFilter('pending')" data-special-filter="pending" class="special-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                            Non contribués (<span id="sp-count-no">0</span>)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tableau des membres pour l'événement spécial -->
+                <div class="hidden md:block overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50/60 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                                <th class="py-3.5 px-6">Membre</th>
+                                <th class="py-3.5 px-4 text-center">Statut</th>
+                                <th class="py-3.5 px-4 text-right">Montant contribué</th>
+                                <th class="py-3.5 px-6 text-right">Action rapide</th>
+                            </tr>
+                        </thead>
+                        <tbody id="specialTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+                <div id="specialMobileList" class="md:hidden divide-y divide-slate-100"></div>
+            </section>
+
+            <!-- État vide s'il n'y a aucun événement spécial -->
+            <section id="noSpecialEventState" class="hidden bg-white rounded-2xl p-12 border border-slate-200/90 text-center">
+                <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-500 flex items-center justify-center mx-auto mb-3 text-2xl">
+                    <i class="fa-solid fa-gift"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-900">Aucun événement spécial créé</h3>
+                <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">Créez votre première cagnotte (ex: achat de maillots, mariage d'un membre, tournoi) pour enregistrer les participations.</p>
+                <button onclick="openSpecialEventModal()" class="mt-4 inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition">
+                    <i class="fa-solid fa-plus"></i> Créer un événement
+                </button>
+            </section>
+        </div>
+
     </main>
 
-    <!-- Pied de page -->
-    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+    <!-- PIED DE PAGE -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2">
-            <p>ParapsyGest &copy; 2026 — Suivi des séances de parapsychologie & cotisations.</p>
-            <p id="lastSavedText">Dernière sauvegarde : à l'instant</p>
+            <p>AssociaGest &copy; 2026 — Gestion complète de club sportif & association.</p>
+            <p id="lastSavedText">Sauvegarde locale active</p>
         </div>
     </footer>
 
-    <!-- MODALE 1 : Ajouter / Modifier un parapsychologue -->
-    <div id="memberModal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
-            <div onclick="closeMemberModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"></div>
+    <!-- ===================================================================== -->
+    <!-- MODALES                                                               -->
+    <!-- ===================================================================== -->
 
+    <!-- MODALE 1 : Ajouter / Modifier un Membre -->
+    <div id="memberModal" class="fixed inset-0 z-50 hidden overflow-y-auto" role="dialog" aria-modal="true">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
+            <div onclick="closeMemberModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"></div>
             <div class="relative inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg w-full border border-slate-200">
-                <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
-                    <div class="flex items-center gap-2.5">
-                        <i class="fa-solid fa-sparkles text-amber-400"></i>
-                        <h3 id="modalTitle" class="text-base sm:text-lg font-bold">Ajouter un parapsychologue</h3>
-                    </div>
-                    <button onclick="closeMemberModal()" class="text-slate-400 hover:text-white p-1 rounded-lg transition">
+                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <h3 id="memberModalTitle" class="text-lg font-bold text-slate-900">Ajouter un membre</h3>
+                    <button onclick="closeMemberModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
                         <i class="fa-solid fa-xmark text-lg"></i>
                     </button>
                 </div>
-
                 <form id="memberForm" onsubmit="saveMember(event)" class="p-6 space-y-4">
                     <input type="hidden" id="memberId">
-                    
                     <div>
-                        <label for="memberName" class="block text-sm font-medium text-slate-700 mb-1">Nom complet du parapsychologue <span class="text-rose-500">*</span></label>
-                        <input type="text" id="memberName" required placeholder="Ex: Maître Arnauld Mavoungou" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+                        <label for="memberName" class="block text-sm font-semibold text-slate-700 mb-1">Nom complet <span class="text-rose-500">*</span></label>
+                        <input type="text" id="memberName" required placeholder="Ex: Jean-Baptiste Malonga" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
                     </div>
-
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label for="memberRole" class="block text-sm font-medium text-slate-700 mb-1">Spécialité / Discipline</label>
-                            <input type="text" id="memberRole" list="specialtiesList" placeholder="Ex: Télépathie, Radiesthésie..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
-                            <datalist id="specialtiesList">
-                                <option value="Télépathie">
-                                <option value="Radiesthésie">
-                                <option value="Voyance & Clairvoyance">
-                                <option value="Magnétisme">
-                                <option value="Médiumnité">
-                                <option value="Psychokinèse">
-                                <option value="Astrologie & Tarologie">
-                            </datalist>
+                            <label for="memberRole" class="block text-sm font-semibold text-slate-700 mb-1">Poste / Rôle sportif</label>
+                            <input type="text" id="memberRole" placeholder="Ex: Attaquant, Capitaine..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
                         </div>
                         <div>
-                            <label for="memberPhone" class="block text-sm font-medium text-slate-700 mb-1">Téléphone / Contact</label>
-                            <input type="text" id="memberPhone" placeholder="Ex: +242 06 600 00 00" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+                            <label for="memberPhone" class="block text-sm font-semibold text-slate-700 mb-1">Téléphone</label>
+                            <input type="text" id="memberPhone" placeholder="Ex: +242 06 600 11 22" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
                         </div>
                     </div>
-
                     <div>
-                        <label for="memberAmount" class="block text-sm font-medium text-slate-700 mb-1">Cotisation attendue (<span id="modalCurrencyLabel">FCFA</span>)</label>
-                        <input type="number" id="memberAmount" min="0" step="any" placeholder="Ex: 10000" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+                        <label for="memberStatus" class="block text-sm font-semibold text-slate-700 mb-1">Statut au club</label>
+                        <select id="memberStatus" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+                            <option value="Actif">Membre Actif</option>
+                            <option value="Bureau">Membre du Bureau</option>
+                            <option value="Blessé / Repos">Blessé / En repos</option>
+                        </select>
                     </div>
-
-                    <!-- Cases à cocher initiales -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                        <label class="flex items-center gap-2.5 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition">
-                            <input type="checkbox" id="memberPresent" class="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500">
-                            <span class="text-xs sm:text-sm font-medium text-slate-700">Présent à la séance du jour</span>
-                        </label>
-                        <label class="flex items-center gap-2.5 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition">
-                            <input type="checkbox" id="memberContributed" class="w-4 h-4 text-amber-600 rounded border-slate-300 focus:ring-amber-500">
-                            <span class="text-xs sm:text-sm font-medium text-slate-700">A versé sa contribution</span>
-                        </label>
-                    </div>
-
                     <div class="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
-                        <button type="button" onclick="closeMemberModal()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition">
-                            Annuler
-                        </button>
-                        <button type="submit" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition shadow-md shadow-indigo-600/20">
-                            Enregistrer
-                        </button>
+                        <button type="button" onclick="closeMemberModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition">Annuler</button>
+                        <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition">Enregistrer</button>
                     </div>
                 </form>
             </div>
@@ -394,715 +528,584 @@
     <!-- MODALE 2 : Historique des Séances -->
     <div id="historyModal" class="fixed inset-0 z-50 hidden overflow-y-auto" role="dialog" aria-modal="true">
         <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
-            <div onclick="closeHistoryModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"></div>
-
+            <div onclick="closeHistoryModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"></div>
             <div class="relative inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl w-full border border-slate-200">
-                <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
-                    <div class="flex items-center gap-2.5">
-                        <i class="fa-solid fa-clock-rotate-left text-amber-400"></i>
-                        <h3 class="text-base sm:text-lg font-bold">Historique des séances enregistrées</h3>
-                    </div>
-                    <button onclick="closeHistoryModal()" class="text-slate-400 hover:text-white p-1 rounded-lg transition">
+                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="text-lg font-bold text-slate-900">Historique des séances enregistrées</h3>
+                    <button onclick="closeHistoryModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
                         <i class="fa-solid fa-xmark text-lg"></i>
                     </button>
                 </div>
-
-                <div class="p-6 max-h-[65vh] overflow-y-auto space-y-3" id="historyListContainer">
-                    <!-- Généré dynamiquement -->
-                </div>
-
+                <div id="historyListContainer" class="p-6 max-h-[60vh] overflow-y-auto space-y-3"></div>
                 <div class="bg-slate-50 px-6 py-3.5 border-t border-slate-200 flex justify-end">
-                    <button onclick="closeHistoryModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl text-sm font-medium transition">
-                        Fermer
-                    </button>
+                    <button onclick="closeHistoryModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl text-sm font-semibold transition">Fermer</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- MODALE 3 : Confirmation personnalisée (Remplace confirm()) -->
+    <!-- MODALE 3 : Modifier un paiement mensuel personnalisé -->
+    <div id="monthlyEditModal" class="fixed inset-0 z-50 hidden overflow-y-auto" role="dialog" aria-modal="true">
+        <div class="flex items-center justify-center min-h-screen px-4 text-center">
+            <div onclick="closeMonthlyEditModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"></div>
+            <div class="relative inline-block bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:max-w-md w-full p-6 border border-slate-200">
+                <h3 class="text-lg font-bold text-slate-900">Cotisation mensuelle</h3>
+                <p id="monthlyEditSubtitle" class="text-xs text-slate-500 mt-0.5">Membre — Mois</p>
+                <form onsubmit="saveMonthlyPaymentForm(event)" class="mt-4 space-y-4">
+                    <input type="hidden" id="editMonthlyMemberId">
+                    <div>
+                        <label for="editMonthlyAmount" class="block text-sm font-semibold text-slate-700 mb-1">Montant versé (<span class="currency-span">FCFA</span>)</label>
+                        <input type="number" id="editMonthlyAmount" min="0" step="any" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label for="editMonthlyDate" class="block text-sm font-semibold text-slate-700 mb-1">Date d'encaissement</label>
+                        <input type="date" id="editMonthlyDate" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div class="pt-3 flex justify-end gap-2">
+                        <button type="button" onclick="closeMonthlyEditModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold">Annuler</button>
+                        <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold">Valider le versement</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE 4 : Nouvel Événement Spécial -->
+    <div id="specialEventModal" class="fixed inset-0 z-50 hidden overflow-y-auto" role="dialog" aria-modal="true">
+        <div class="flex items-center justify-center min-h-screen px-4 text-center">
+            <div onclick="closeSpecialEventModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"></div>
+            <div class="relative inline-block bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:max-w-lg w-full p-6 border border-slate-200">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <h3 class="text-lg font-bold text-slate-900">Nouvel événement spécial</h3>
+                    <button onclick="closeSpecialEventModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form onsubmit="saveSpecialEvent(event)" class="mt-4 space-y-4">
+                    <div>
+                        <label for="spEventTitle" class="block text-sm font-semibold text-slate-700 mb-1">Titre de l'événement / cagnotte <span class="text-rose-500">*</span></label>
+                        <input type="text" id="spEventTitle" required placeholder="Ex: Achat de nouveaux maillots, Cagnotte Mariage..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="spEventDate" class="block text-sm font-semibold text-slate-700 mb-1">Date / Échéance</label>
+                            <input type="date" id="spEventDate" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label for="spEventSuggested" class="block text-sm font-semibold text-slate-700 mb-1">Montant souhaité / membre (<span class="currency-span">FCFA</span>)</label>
+                            <input type="number" id="spEventSuggested" min="0" step="any" placeholder="Ex: 5000 (optionnel)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="spEventGoal" class="block text-sm font-semibold text-slate-700 mb-1">Objectif global (<span class="currency-span">FCFA</span>)</label>
+                        <input type="number" id="spEventGoal" min="0" step="any" required placeholder="Ex: 50000" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div class="pt-4 flex justify-end gap-2 border-t border-slate-100">
+                        <button type="button" onclick="closeSpecialEventModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold">Annuler</button>
+                        <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold">Créer la cagnotte</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE 5 : Saisir la participation d'un membre à un événement spécial -->
+    <div id="specialContribModal" class="fixed inset-0 z-50 hidden overflow-y-auto" role="dialog" aria-modal="true">
+        <div class="flex items-center justify-center min-h-screen px-4 text-center">
+            <div onclick="closeSpecialContribModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"></div>
+            <div class="relative inline-block bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:max-w-md w-full p-6 border border-slate-200">
+                <h3 class="text-lg font-bold text-slate-900">Participation spéciale</h3>
+                <p id="specialContribSubtitle" class="text-xs text-slate-500 mt-0.5">Membre — Événement</p>
+                <form onsubmit="saveSpecialContribution(event)" class="mt-4 space-y-4">
+                    <input type="hidden" id="spContribMemberId">
+                    <div>
+                        <label for="spContribAmount" class="block text-sm font-semibold text-slate-700 mb-1">Montant versé (<span class="currency-span">FCFA</span>)</label>
+                        <input type="number" id="spContribAmount" min="0" step="any" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div class="pt-3 flex justify-end gap-2">
+                        <button type="button" onclick="closeSpecialContribModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold">Annuler</button>
+                        <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold">Enregistrer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE 6 : Confirmation générique (Remplace confirm()) -->
     <div id="confirmModal" class="fixed inset-0 z-50 hidden overflow-y-auto" role="dialog" aria-modal="true">
         <div class="flex items-center justify-center min-h-screen px-4 text-center">
-            <div onclick="closeConfirmModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"></div>
+            <div onclick="closeConfirmModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"></div>
             <div class="relative inline-block bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:max-w-md w-full p-6 border border-slate-200">
                 <div class="flex items-start gap-4">
-                    <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 text-lg">
+                    <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 text-lg">
                         <i class="fa-solid fa-triangle-exclamation"></i>
                     </div>
                     <div>
                         <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Confirmation</h3>
-                        <p id="confirmMessage" class="text-sm text-slate-500 mt-1">Êtes-vous sûr de vouloir effectuer cette action ?</p>
+                        <p id="confirmMessage" class="text-sm text-slate-500 mt-1">Confirmer cette action ?</p>
                     </div>
                 </div>
                 <div class="mt-6 flex justify-end gap-3">
-                    <button onclick="closeConfirmModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition">
-                        Annuler
-                    </button>
-                    <button id="confirmActionBtn" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-medium transition">
-                        Confirmer
-                    </button>
+                    <button onclick="closeConfirmModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold">Annuler</button>
+                    <button id="confirmActionBtn" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-semibold">Confirmer</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- NOTIFICATION TOAST -->
+    <!-- TOAST DE NOTIFICATION -->
     <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
-        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-3 text-sm font-medium">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium">
             <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
             <span id="toastMessage">Action effectuée</span>
         </div>
     </div>
 
-    <!-- SCRIPT JAVASCRIPT -->
+    <!-- ===================================================================== -->
+    <!-- LOGIQUE JAVASCRIPT                                                    -->
+    <!-- ===================================================================== -->
     <script>
-        // Clés de stockage local
-        const MEMBERS_STORAGE_KEY = 'parapsygest_members_v2';
-        const SESSIONS_STORAGE_KEY = 'parapsygest_sessions_v2';
-        const CURRENCY_STORAGE_KEY = 'parapsygest_currency_v2';
-
-        // Date du jour au format YYYY-MM-DD (heure locale)
-        function getTodayISO() {
-            const now = new Date();
-            const year = now.getFullYear();
-            const month = String(now.getMonth() + 1).padStart(2, '0');
-            const day = String(now.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
-        }
-
-        // Formatage complet en français : "Séance du Mercredi 2 décembre 2026"
-        function formatFrenchSessionDate(isoDateStr) {
-            if (!isoDateStr) return "Séance";
-            const [year, month, day] = isoDateStr.split('-').map(Number);
-            const dateObj = new Date(year, month - 1, day);
-            
-            const weekday = new Intl.DateTimeFormat('fr-FR', { weekday: 'long' }).format(dateObj);
-            const capitalizedWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1);
-            const fullDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(dateObj);
-            
-            return `Séance du ${capitalizedWeekday} ${fullDate}`;
-        }
-
-        // Format court pour l'en-tête de colonne : "Mer. 02/12"
-        function formatShortFrenchDate(isoDateStr) {
-            if (!isoDateStr) return "Séance";
-            const [year, month, day] = isoDateStr.split('-').map(Number);
-            const dateObj = new Date(year, month - 1, day);
-            const weekday = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' }).format(dateObj);
-            return `${weekday} ${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}`;
-        }
-
-        // Données d'exemple réalistes en français (Parapsychologues)
-        const SAMPLE_MEMBERS = [
-            { id: 'p1', name: 'Aline Mavoungou', role: 'Télépathie & Clairvoyance', phone: '+242 06 612 34 56', amount: 10000, hasContributed: true },
-            { id: 'p2', name: 'Marc-Antoine Loemba', role: 'Radiesthésie & Pendule', phone: '+242 05 534 78 90', amount: 10000, hasContributed: true },
-            { id: 'p3', name: 'Chantal Ondongo', role: 'Médiumnité', phone: '+242 06 890 12 34', amount: 10000, hasContributed: false },
-            { id: 'p4', name: 'Patrick Moukoko', role: 'Magnétisme & Énergétique', phone: '+242 04 411 22 33', amount: 5000, hasContributed: true },
-            { id: 'p5', name: 'Sylvie Koumba', role: 'Voyance & Tarologie', phone: '+242 06 998 87 76', amount: 5000, hasContributed: false }
-        ];
+        const STORAGE_KEY = 'associagest_club_v3';
+        const DEFAULT_TODAY = '2026-12-02';
+        const DEFAULT_MONTH = '2026-12';
 
         // État global de l'application
-        let members = [];
-        // Structure de sessions : { "2026-12-02": { note: "...", presentIds: ["p1", "p2"] } }
-        let sessions = {};
-        let currentSessionDate = getTodayISO();
-        let currentCurrency = 'FCFA';
-        let currentFilter = 'all';
-        let searchQuery = '';
+        let appState = {
+            currency: 'FCFA',
+            standardMonthlyFee: 5000,
+            members: [],
+            // sessions: { "2026-12-02": { note: "...", presentIds: ["m1", "m2"] } }
+            sessions: {},
+            // monthlyPayments: { "2026-12": { "m1": { amount: 5000, date: "2026-12-01" } } }
+            monthlyPayments: {},
+            // specialEvents: [ { id, title, date, suggestedAmount, goalAmount, contributions: { "m1": 5000 } } ]
+            specialEvents: []
+        };
+
+        // Variables de navigation et filtres
+        let activeTab = 'attendance';
+        let currentSessionDate = DEFAULT_TODAY;
+        let currentMonth = DEFAULT_MONTH;
+        let activeSpecialEventId = null;
+
+        let attSearch = '';
+        let attFilter = 'all';
+        let monthSearch = '';
+        let monthFilter = 'all';
+        let specialSearch = '';
+        let specialFilter = 'all';
         let pendingConfirmCallback = null;
 
-        // Initialisation au chargement
+        // Données de démonstration réalistes d'un club sportif
+        function getDemoData() {
+            return {
+                currency: 'FCFA',
+                standardMonthlyFee: 5000,
+                members: [
+                    { id: 'm1', name: 'Kévin Ndong', role: 'Capitaine / Milieu', phone: '+242 06 612 34 56', status: 'Bureau' },
+                    { id: 'm2', name: 'Rodrigue Moukoko', role: 'Attaquant', phone: '+242 05 534 78 90', status: 'Actif' },
+                    { id: 'm3', name: 'Sarah Mbemba', role: 'Trésorière / Défense', phone: '+242 06 890 12 34', status: 'Bureau' },
+                    { id: 'm4', name: 'Brice Makosso', role: 'Gardien de but', phone: '+242 04 411 22 33', status: 'Actif' },
+                    { id: 'm5', name: 'Cédric Loubaki', role: 'Ailier droit', phone: '+242 06 998 87 76', status: 'Actif' },
+                    { id: 'm6', name: 'Prisca Ngoma', role: 'Secrétaire / Milieu', phone: '+242 06 741 85 96', status: 'Bureau' },
+                    { id: 'm7', name: 'Junior Itoua', role: 'Défenseur central', phone: '+242 05 623 45 12', status: 'Actif' },
+                    { id: 'm8', name: 'Franck Bouanga', role: 'Attaquant', phone: '+242 06 514 23 89', status: 'Blessé / Repos' }
+                ],
+                sessions: {
+                    '2026-12-02': {
+                        note: 'Stade Alphonse Massamba-Débat — Préparation physique & Opposition 8v8',
+                        presentIds: ['m1', 'm2', 'm3', 'm4', 'm6', 'm7']
+                    },
+                    '2026-11-29': {
+                        note: 'Terrain Annexe — Travail tactique et coups de pied arrêtés',
+                        presentIds: ['m1', 'm2', 'm3', 'm5', 'm6', 'm7', 'm8']
+                    }
+                },
+                monthlyPayments: {
+                    '2026-12': {
+                        'm1': { amount: 5000, date: '2026-12-01' },
+                        'm2': { amount: 5000, date: '2026-12-01' },
+                        'm3': { amount: 5000, date: '2026-12-02' },
+                        'm6': { amount: 5000, date: '2026-12-02' },
+                        'm7': { amount: 5000, date: '2026-12-02' }
+                    },
+                    '2026-11': {
+                        'm1': { amount: 5000, date: '2026-11-04' },
+                        'm2': { amount: 5000, date: '2026-11-05' },
+                        'm3': { amount: 5000, date: '2026-11-03' },
+                        'm4': { amount: 5000, date: '2026-11-10' },
+                        'm5': { amount: 5000, date: '2026-11-12' },
+                        'm6': { amount: 5000, date: '2026-11-02' },
+                        'm7': { amount: 5000, date: '2026-11-08' }
+                    }
+                },
+                specialEvents: [
+                    {
+                        id: 'ev1',
+                        title: 'Équipements & Ballons',
+                        date: '2026-12-20',
+                        suggestedAmount: 5000,
+                        goalAmount: 40000,
+                        contributions: {
+                            'm1': 5000,
+                            'm2': 5000,
+                            'm3': 5000,
+                            'm4': 5000,
+                            'm6': 5000
+                        }
+                    },
+                    {
+                        id: 'ev2',
+                        title: "Mariage d'un membre (Rodrigue)",
+                        date: '2027-01-16',
+                        suggestedAmount: 10000,
+                        goalAmount: 80000,
+                        contributions: {
+                            'm1': 10000,
+                            'm3': 10000,
+                            'm6': 10000
+                        }
+                    }
+                ]
+            };
+        }
+
+        // Initialisation
         document.addEventListener('DOMContentLoaded', () => {
-            initApp();
+            loadState();
+            document.getElementById('sessionDateInput').value = currentSessionDate;
+            document.getElementById('monthPickerInput').value = currentMonth;
+            if (appState.specialEvents.length > 0) {
+                activeSpecialEventId = appState.specialEvents[0].id;
+            }
+            renderAll();
         });
 
-        function initApp() {
+        function loadState() {
             try {
-                // Charger la devise
-                const savedCurrency = localStorage.getItem(CURRENCY_STORAGE_KEY);
-                if (savedCurrency) {
-                    currentCurrency = savedCurrency;
-                    document.getElementById('currencySelect').value = currentCurrency;
-                }
-
-                // Charger les parapsychologues et séances
-                const savedMembers = localStorage.getItem(MEMBERS_STORAGE_KEY);
-                const savedSessions = localStorage.getItem(SESSIONS_STORAGE_KEY);
-
-                if (savedMembers !== null) {
-                    members = JSON.parse(savedMembers);
-                    sessions = savedSessions ? JSON.parse(savedSessions) : {};
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    appState = JSON.parse(raw);
                 } else {
-                    loadSampleData(false);
+                    appState = getDemoData();
+                    saveState();
                 }
-
-                // Initialiser la date sur aujourd'hui
-                currentSessionDate = getTodayISO();
-                document.getElementById('sessionDateInput').value = currentSessionDate;
-
-                renderApp();
-            } catch (error) {
-                console.error("Erreur d'initialisation :", error);
-                loadSampleData(false);
-                renderApp();
+            } catch (e) {
+                appState = getDemoData();
             }
         }
 
-        // Charger les données d'exemple avec une séance du jour et une séance passée
-        function loadSampleData(notify = true) {
-            const today = getTodayISO();
-            const yesterdayDate = new Date();
-            yesterdayDate.setDate(yesterdayDate.getDate() - 3);
-            const pastISO = `${yesterdayDate.getFullYear()}-${String(yesterdayDate.getMonth() + 1).padStart(2, '0')}-${String(yesterdayDate.getDate()).padStart(2, '0')}`;
-
-            members = JSON.parse(JSON.stringify(SAMPLE_MEMBERS));
-            sessions = {
-                [today]: {
-                    note: "Séance d'harmonisation, exercices de télépathie et lecture radiesthésique",
-                    presentIds: ['p1', 'p2', 'p3']
-                },
-                [pastISO]: {
-                    note: "Séance préparatoire : études des perceptions extrasensorielles",
-                    presentIds: ['p1', 'p2', 'p4', 'p5']
-                }
-            };
-            saveToStorage();
-            if (notify) {
-                renderApp();
-                showToast("Données d'exemple chargées");
-            }
-        }
-
-        // Sauvegarde dans localStorage
-        function saveToStorage() {
+        function saveState() {
             try {
-                localStorage.setItem(MEMBERS_STORAGE_KEY, JSON.stringify(members));
-                localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(sessions));
-                const now = new Date();
-                const timeStr = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                const timeStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
                 document.getElementById('lastSavedText').textContent = `Dernière sauvegarde : ${timeStr}`;
-            } catch (error) {
-                showToast("Erreur lors de la sauvegarde locale", "error");
+            } catch (e) {
+                showToast("Erreur de sauvegarde locale", "error");
             }
         }
 
-        // Récupérer ou initialiser l'objet de la séance pour la date sélectionnée
-        function getSessionData(dateStr) {
-            if (!sessions[dateStr]) {
-                return { note: '', presentIds: [] };
-            }
-            return sessions[dateStr];
+        function renderAll() {
+            document.getElementById('currencySelect').value = appState.currency;
+            document.getElementById('standardMonthlyFeeInput').value = appState.standardMonthlyFee;
+            document.getElementById('monthlyFeeCurrencyLabel').textContent = appState.currency;
+            document.getElementById('navSpecialCount').textContent = appState.specialEvents.length;
+            document.querySelectorAll('.currency-span').forEach(el => el.textContent = appState.currency);
+
+            renderAttendanceTab();
+            renderMonthlyTab();
+            renderSpecialTab();
         }
 
-        // Vérifier si un parapsychologue est présent à la date sélectionnée
-        function isMemberPresentOnDate(memberId, dateStr = currentSessionDate) {
-            const session = sessions[dateStr];
-            return session && Array.isArray(session.presentIds) && session.presentIds.includes(memberId);
-        }
-
-        // Compter le nombre total de séances auxquelles un parapsychologue a participé
-        function getMemberTotalAttendances(memberId) {
-            let count = 0;
-            Object.values(sessions).forEach(session => {
-                if (Array.isArray(session.presentIds) && session.presentIds.includes(memberId)) {
-                    count++;
+        // Navigation par onglets
+        function switchTab(tabName) {
+            activeTab = tabName;
+            ['attendance', 'monthly', 'special'].forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tabName) {
+                    view.classList.remove('hidden');
+                    btn.className = 'tab-btn group flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap transition';
+                } else {
+                    view.classList.add('hidden');
+                    btn.className = 'tab-btn group flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300 whitespace-nowrap transition';
                 }
             });
-            return count;
         }
 
-        // Compter le nombre total de séances enregistrées (ayant au moins 1 présent ou une note)
-        function getRecordedSessionsCount() {
-            return Object.keys(sessions).filter(dateKey => {
-                const s = sessions[dateKey];
+        // Utilitaires de formatage
+        function formatMoney(amount) {
+            const val = Number(amount) || 0;
+            if (appState.currency === 'FCFA') return `${val.toLocaleString('fr-FR')} FCFA`;
+            if (appState.currency === '€') return `${val.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} €`;
+            return `$${val.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+        }
+
+        function formatFrenchSessionDate(isoDate) {
+            if (!isoDate) return 'Séance';
+            const [y, m, d] = isoDate.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d);
+            const weekday = new Intl.DateTimeFormat('fr-FR', { weekday: 'long' }).format(dateObj);
+            const capWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1);
+            const rest = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(dateObj);
+            return `Séance du ${capWeekday} ${rest}`;
+        }
+
+        function formatShortDate(isoDate) {
+            if (!isoDate) return '';
+            const [y, m, d] = isoDate.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d);
+            const weekday = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' }).format(dateObj);
+            return `${weekday} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`;
+        }
+
+        function formatFrenchMonth(ymStr) {
+            if (!ymStr) return '';
+            const [y, m] = ymStr.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, 1);
+            const formatted = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(dateObj);
+            return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+        }
+
+        function getInitials(name) {
+            return (name || '?').split(' ').map(p => p[0]).join('').toUpperCase().substring(0, 2);
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag]));
+        }
+
+        function changeCurrency(curr) {
+            appState.currency = curr;
+            saveState();
+            renderAll();
+            showToast(`Devise changée en ${curr}`);
+        }
+
+        // =====================================================================
+        // ONGLET 1 : PRÉSENCES & SÉANCES
+        // =====================================================================
+        function isMemberPresent(memberId, dateStr = currentSessionDate) {
+            const s = appState.sessions[dateStr];
+            return s && Array.isArray(s.presentIds) && s.presentIds.includes(memberId);
+        }
+
+        function getRecordedSessionsKeys() {
+            return Object.keys(appState.sessions).filter(k => {
+                const s = appState.sessions[k];
                 return (s.presentIds && s.presentIds.length > 0) || (s.note && s.note.trim() !== '');
-            }).length;
+            });
         }
 
-        // Changer la date de séance
+        function getMemberTotalAttendances(memberId) {
+            return getRecordedSessionsKeys().filter(k => appState.sessions[k].presentIds.includes(memberId)).length;
+        }
+
         function changeSessionDate(newDate) {
             if (!newDate) return;
             currentSessionDate = newDate;
             document.getElementById('sessionDateInput').value = currentSessionDate;
-            renderApp();
+            renderAttendanceTab();
         }
 
-        // Avancer ou reculer d'un jour
-        function shiftSessionDate(daysDelta) {
-            const [year, month, day] = currentSessionDate.split('-').map(Number);
-            const dateObj = new Date(year, month - 1, day);
-            dateObj.setDate(dateObj.getDate() + daysDelta);
-            
-            const nextISO = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
-            changeSessionDate(nextISO);
+        function shiftSessionDate(delta) {
+            const [y, m, d] = currentSessionDate.split('-').map(Number);
+            const dt = new Date(y, m - 1, d);
+            dt.setDate(dt.getDate() + delta);
+            const next = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+            changeSessionDate(next);
         }
 
-        // Revenir à la date d'aujourd'hui
-        function goToToday() {
-            changeSessionDate(getTodayISO());
-            showToast("Affichage de la séance d'aujourd'hui");
+        function goToDefaultToday() {
+            changeSessionDate(DEFAULT_TODAY);
         }
 
-        // Sauvegarder la note / thème de la séance du jour
-        function saveSessionNote(noteValue) {
-            if (!sessions[currentSessionDate]) {
-                sessions[currentSessionDate] = { note: '', presentIds: [] };
+        function saveSessionNote(val) {
+            if (!appState.sessions[currentSessionDate]) {
+                appState.sessions[currentSessionDate] = { note: '', presentIds: [] };
             }
-            sessions[currentSessionDate].note = noteValue;
-            
-            // Nettoyer si la séance est complètement vide
-            if (sessions[currentSessionDate].presentIds.length === 0 && noteValue.trim() === '') {
-                delete sessions[currentSessionDate];
+            appState.sessions[currentSessionDate].note = val;
+            if (appState.sessions[currentSessionDate].presentIds.length === 0 && val.trim() === '') {
+                delete appState.sessions[currentSessionDate];
             }
-            saveToStorage();
-            updateStats();
+            saveState();
+            document.getElementById('totalSessionsBadge').textContent = getRecordedSessionsKeys().length;
         }
 
-        // Marquer tous présents ou tous absents pour la séance sélectionnée
-        function markAllPresence(presentStatus) {
-            if (members.length === 0) return;
-            if (!sessions[currentSessionDate]) {
-                sessions[currentSessionDate] = { note: '', presentIds: [] };
+        function toggleMemberPresence(memberId) {
+            if (!appState.sessions[currentSessionDate]) {
+                appState.sessions[currentSessionDate] = { note: '', presentIds: [] };
             }
-            if (presentStatus) {
-                sessions[currentSessionDate].presentIds = members.map(m => m.id);
-                showToast("Tous les parapsychologues sont marqués présents");
+            const list = appState.sessions[currentSessionDate].presentIds;
+            const idx = list.indexOf(memberId);
+            if (idx === -1) list.push(memberId);
+            else list.splice(idx, 1);
+
+            if (list.length === 0 && !appState.sessions[currentSessionDate].note) {
+                delete appState.sessions[currentSessionDate];
+            }
+            saveState();
+            renderAttendanceTab();
+        }
+
+        function markAllPresence(status) {
+            if (appState.members.length === 0) return;
+            if (!appState.sessions[currentSessionDate]) {
+                appState.sessions[currentSessionDate] = { note: '', presentIds: [] };
+            }
+            if (status) {
+                appState.sessions[currentSessionDate].presentIds = appState.members.map(m => m.id);
+                showToast("Tous les membres sont marqués présents");
             } else {
-                sessions[currentSessionDate].presentIds = [];
-                if (!sessions[currentSessionDate].note) {
-                    delete sessions[currentSessionDate];
-                }
-                showToast("Tous les parapsychologues sont marqués absents");
+                appState.sessions[currentSessionDate].presentIds = [];
+                if (!appState.sessions[currentSessionDate].note) delete appState.sessions[currentSessionDate];
+                showToast("Pointage réinitialisé pour cette séance");
             }
-            saveToStorage();
-            renderApp();
+            saveState();
+            renderAttendanceTab();
         }
 
-        // Changement de devise
-        function changeCurrency(newCurrency) {
-            currentCurrency = newCurrency;
-            localStorage.setItem(CURRENCY_STORAGE_KEY, currentCurrency);
-            renderApp();
-            showToast(`Devise changée en ${currentCurrency}`);
+        function setAttFilter(f) {
+            attFilter = f;
+            document.querySelectorAll('.att-filter-btn').forEach(btn => {
+                btn.className = btn.dataset.attFilter === f
+                    ? 'att-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 text-white transition whitespace-nowrap'
+                    : 'att-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap';
+            });
+            renderAttendanceTab();
         }
 
-        // Formatage des montants
-        function formatMoney(amount) {
-            const num = Number(amount) || 0;
-            if (currentCurrency === 'FCFA') {
-                return `${num.toLocaleString('fr-FR')} FCFA`;
-            } else if (currentCurrency === '€') {
-                return `${num.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`;
-            } else {
-                return `$${num.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
-            }
-        }
-
-        // Initiales
-        function getInitials(name) {
-            return name
-                .split(' ')
-                .map(part => part[0])
-                .join('')
-                .toUpperCase()
-                .substring(0, 2);
-        }
-
-        // Mise à jour complète de l'interface
-        function renderApp() {
-            // Mise à jour de l'en-tête de séance
+        function renderAttendanceTab() {
             document.getElementById('formattedSessionDate').textContent = formatFrenchSessionDate(currentSessionDate);
-            document.getElementById('tableDateHeader').textContent = formatShortFrenchDate(currentSessionDate);
-            
-            const todayBadge = document.getElementById('todayBadge');
-            if (currentSessionDate === getTodayISO()) {
-                todayBadge.classList.remove('hidden');
-            } else {
-                todayBadge.classList.add('hidden');
-            }
+            document.getElementById('attTableDateLabel').textContent = formatShortDate(currentSessionDate);
+            document.getElementById('todayBadge').classList.toggle('hidden', currentSessionDate !== DEFAULT_TODAY);
 
-            const currentSession = getSessionData(currentSessionDate);
-            document.getElementById('sessionNoteInput').value = currentSession.note || '';
+            const sess = appState.sessions[currentSessionDate] || { note: '', presentIds: [] };
+            document.getElementById('sessionNoteInput').value = sess.note || '';
 
-            updateStats();
-            renderMembersList();
-        }
-
-        // Calcul et affichage des statistiques en temps réel
-        function updateStats() {
-            const total = members.length;
-            const presentCount = members.filter(m => isMemberPresentOnDate(m.id, currentSessionDate)).length;
+            const total = appState.members.length;
+            const presentCount = appState.members.filter(m => isMemberPresent(m.id)).length;
             const absentCount = total - presentCount;
-            const presentPercent = total > 0 ? Math.round((presentCount / total) * 100) : 0;
+            const rate = total > 0 ? Math.round((presentCount / total) * 100) : 0;
+            const totalSessions = getRecordedSessionsKeys().length;
 
-            const contributors = members.filter(m => m.hasContributed);
-            const contributorsCount = contributors.length;
-            const pendingCount = total - contributorsCount;
+            document.getElementById('kpiAttTotal').textContent = total;
+            document.getElementById('kpiAttPresent').textContent = presentCount;
+            document.getElementById('kpiAttAbsent').textContent = absentCount;
+            document.getElementById('kpiAttRate').textContent = `${rate}%`;
+            document.getElementById('kpiAttBar').style.width = `${rate}%`;
+            document.getElementById('totalSessionsBadge').textContent = totalSessions;
 
-            const totalCollected = contributors.reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
-            const totalExpected = members.reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
-            const recordedSessions = getRecordedSessionsCount();
+            document.getElementById('att-count-all').textContent = total;
+            document.getElementById('att-count-present').textContent = presentCount;
+            document.getElementById('att-count-absent').textContent = absentCount;
 
-            // Cartes KPI
-            document.getElementById('statTotalMembers').textContent = total;
-            document.getElementById('statRecordedSessions').textContent = `${recordedSessions} séance(s) enregistrée(s)`;
-            document.getElementById('totalSessionsBadge').textContent = recordedSessions;
-
-            document.getElementById('statPresentCount').textContent = `${presentCount} / ${total}`;
-            document.getElementById('statPresentPercent').textContent = `${presentPercent}%`;
-            document.getElementById('statPresentBar').style.width = `${presentPercent}%`;
-
-            document.getElementById('statTotalAmount').textContent = formatMoney(totalCollected);
-            document.getElementById('statContributorsCount').textContent = `${contributorsCount} / ${total}`;
-            document.getElementById('statExpectedAmount').textContent = `Attendu : ${formatMoney(totalExpected)}`;
-
-            // Compteurs des filtres
-            document.getElementById('count-all').textContent = total;
-            document.getElementById('count-present').textContent = presentCount;
-            document.getElementById('count-absent').textContent = absentCount;
-            document.getElementById('count-contributed').textContent = contributorsCount;
-            document.getElementById('count-pending').textContent = pendingCount;
-        }
-
-        // Affichage de la liste des parapsychologues
-        function renderMembersList() {
-            const tableBody = document.getElementById('membersTableBody');
-            const mobileList = document.getElementById('membersMobileList');
-            const emptyState = document.getElementById('emptyState');
-            const restoreSampleBtn = document.getElementById('restoreSampleBtn');
-            const totalRecordedSessions = getRecordedSessionsCount();
-
-            const filtered = members.filter(member => {
-                const isPresent = isMemberPresentOnDate(member.id, currentSessionDate);
-                const matchesSearch = 
-                    member.name.toLowerCase().includes(searchQuery) ||
-                    (member.role && member.role.toLowerCase().includes(searchQuery)) ||
-                    (member.phone && member.phone.toLowerCase().includes(searchQuery));
-
-                if (!matchesSearch) return false;
-
-                if (currentFilter === 'present') return isPresent;
-                if (currentFilter === 'absent') return !isPresent;
-                if (currentFilter === 'contributed') return member.hasContributed;
-                if (currentFilter === 'pending') return !member.hasContributed;
+            const filtered = appState.members.filter(m => {
+                const pres = isMemberPresent(m.id);
+                const matchText = m.name.toLowerCase().includes(attSearch) || (m.role && m.role.toLowerCase().includes(attSearch));
+                if (!matchText) return false;
+                if (attFilter === 'present') return pres;
+                if (attFilter === 'absent') return !pres;
                 return true;
             });
 
+            const tbody = document.getElementById('attTableBody');
+            const mobile = document.getElementById('attMobileList');
+            const empty = document.getElementById('attEmptyState');
+
             if (filtered.length === 0) {
-                tableBody.innerHTML = '';
-                mobileList.innerHTML = '';
-                emptyState.classList.remove('hidden');
-                if (members.length === 0) {
-                    restoreSampleBtn.classList.remove('hidden');
-                } else {
-                    restoreSampleBtn.classList.add('hidden');
-                }
+                tbody.innerHTML = '';
+                mobile.innerHTML = '';
+                empty.classList.remove('hidden');
                 return;
             }
+            empty.classList.add('hidden');
 
-            emptyState.classList.add('hidden');
-
-            // Vue Desktop (Tableau)
-            tableBody.innerHTML = filtered.map(member => {
-                const isPresent = isMemberPresentOnDate(member.id, currentSessionDate);
-                const totalAttendances = getMemberTotalAttendances(member.id);
-                const attendanceRate = totalRecordedSessions > 0 ? Math.round((totalAttendances / totalRecordedSessions) * 100) : 0;
-
+            tbody.innerHTML = filtered.map(m => {
+                const pres = isMemberPresent(m.id);
+                const cum = getMemberTotalAttendances(m.id);
+                const memberRate = totalSessions > 0 ? Math.round((cum / totalSessions) * 100) : 0;
                 return `
-                <tr class="hover:bg-slate-50/90 transition group">
-                    <td class="py-4 px-6">
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-3.5 px-6">
                         <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-800 font-bold text-xs flex items-center justify-center shrink-0 border border-indigo-200/70">
-                                ${getInitials(member.name)}
+                            <div class="w-9 h-9 rounded-full bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center justify-center border border-indigo-100 shrink-0">
+                                ${getInitials(m.name)}
                             </div>
                             <div>
-                                <div class="font-semibold text-slate-900">${escapeHTML(member.name)}</div>
-                                <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-0.5">
-                                    <span class="text-indigo-600 font-medium">${escapeHTML(member.role || 'Parapsychologue')}</span>
-                                    ${member.phone ? `<span>• <a href="tel:${escapeHTML(member.phone)}" class="hover:text-indigo-600">${escapeHTML(member.phone)}</a></span>` : ''}
-                                </div>
+                                <div class="font-semibold text-slate-900">${escapeHTML(m.name)}</div>
+                                <div class="text-xs text-slate-400">${escapeHTML(m.phone || '')}</div>
                             </div>
                         </div>
                     </td>
-                    <td class="py-4 px-4 text-center">
-                        <div class="inline-flex flex-col items-center">
-                            <span class="text-xs font-semibold text-slate-700">${totalAttendances} séance(s)</span>
-                            <span class="text-[11px] text-slate-400">${attendanceRate}% d'assiduité</span>
-                        </div>
+                    <td class="py-3.5 px-4">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700">
+                            ${escapeHTML(m.role || 'Joueur')}
+                        </span>
                     </td>
-                    <td class="py-4 px-4 text-center">
-                        <button onclick="togglePresence('${member.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                            isPresent 
-                            ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-200' 
-                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'
+                    <td class="py-3.5 px-4 text-center">
+                        <span class="font-semibold text-slate-800 text-xs">${cum} / ${totalSessions} séances</span>
+                        <span class="block text-[11px] text-slate-400">${memberRate}% d'assiduité</span>
+                    </td>
+                    <td class="py-3.5 px-4 text-center">
+                        <button onclick="toggleMemberPresence('${m.id}')" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                            pres
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200'
+                            : 'bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200'
                         }">
-                            <i class="fa-solid ${isPresent ? 'fa-circle-check text-emerald-600' : 'fa-circle-xmark text-slate-400'}"></i>
-                            <span>${isPresent ? 'Présent à la séance' : 'Absent'}</span>
+                            <i class="fa-solid ${pres ? 'fa-circle-check text-emerald-600' : 'fa-circle-xmark text-slate-400'}"></i>
+                            <span>${pres ? 'Présent' : 'Absent'}</span>
                         </button>
                     </td>
-                    <td class="py-4 px-4 text-right font-semibold text-slate-800">
-                        ${formatMoney(member.amount)}
+                    <td class="py-3.5 px-6 text-right">
+                        <button onclick="openMemberModal('${m.id}')" title="Modifier" class="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg"><i class="fa-solid fa-pen"></i></button>
+                        <button onclick="askDeleteMember('${m.id}')" title="Supprimer" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"><i class="fa-solid fa-trash"></i></button>
                     </td>
-                    <td class="py-4 px-4 text-center">
-                        <button onclick="toggleContribution('${member.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                            member.hasContributed 
-                            ? 'bg-amber-100 text-amber-800 hover:bg-amber-200 border border-amber-200' 
-                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'
-                        }">
-                            <i class="fa-solid ${member.hasContributed ? 'fa-check-double text-amber-600' : 'fa-clock text-slate-400'}"></i>
-                            <span>${member.hasContributed ? 'A contribué' : 'En attente'}</span>
-                        </button>
-                    </td>
-                    <td class="py-4 px-6 text-right">
-                        <div class="flex items-center justify-end gap-1.5">
-                            <button onclick="openMemberModal('${member.id}')" title="Modifier" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
-                                <i class="fa-solid fa-pen-to-square"></i>
-                            </button>
-                            <button onclick="askDeleteMember('${member.id}')" title="Supprimer" class="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
-                                <i class="fa-solid fa-trash"></i>
-                            </button>
-                        </div>
-                    </td>
-                </tr>
-            `}).join('');
+                </tr>`;
+            }).join('');
 
-            // Vue Mobile (Cartes)
-            mobileList.innerHTML = filtered.map(member => {
-                const isPresent = isMemberPresentOnDate(member.id, currentSessionDate);
-                const totalAttendances = getMemberTotalAttendances(member.id);
-
+            mobile.innerHTML = filtered.map(m => {
+                const pres = isMemberPresent(m.id);
+                const cum = getMemberTotalAttendances(m.id);
                 return `
-                <div class="p-4 space-y-3 bg-white">
-                    <div class="flex items-start justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-800 font-bold text-xs flex items-center justify-center shrink-0">
-                                ${getInitials(member.name)}
-                            </div>
-                            <div>
-                                <h4 class="font-semibold text-slate-900 text-sm">${escapeHTML(member.name)}</h4>
-                                <p class="text-xs text-indigo-600 font-medium">${escapeHTML(member.role || 'Parapsychologue')}</p>
-                                <p class="text-[11px] text-slate-400 mt-0.5">Total présences : ${totalAttendances} séance(s) ${member.phone ? `• ${escapeHTML(member.phone)}` : ''}</p>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-1">
-                            <button onclick="openMemberModal('${member.id}')" class="p-2 text-slate-500 hover:text-indigo-600 rounded-lg">
-                                <i class="fa-solid fa-pen-to-square"></i>
-                            </button>
-                            <button onclick="askDeleteMember('${member.id}')" class="p-2 text-slate-500 hover:text-rose-600 rounded-lg">
-                                <i class="fa-solid fa-trash"></i>
-                            </button>
+                <div class="p-4 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-full bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0">${getInitials(m.name)}</div>
+                        <div>
+                            <p class="font-semibold text-sm text-slate-900">${escapeHTML(m.name)}</p>
+                            <p class="text-xs text-slate-500">${escapeHTML(m.role || 'Joueur')} • ${cum} séance(s)</p>
                         </div>
                     </div>
-
-                    <div class="flex items-center justify-between pt-2 border-t border-slate-100 gap-2">
-                        <button onclick="togglePresence('${member.id}')" class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition ${
-                            isPresent 
-                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' 
-                            : 'bg-slate-100 text-slate-600 border border-slate-200'
-                        }">
-                            <i class="fa-solid ${isPresent ? 'fa-circle-check text-emerald-600' : 'fa-circle-xmark text-slate-400'}"></i>
-                            <span>${isPresent ? 'Présent' : 'Absent'}</span>
-                        </button>
-
-                        <button onclick="toggleContribution('${member.id}')" class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition ${
-                            member.hasContributed 
-                            ? 'bg-amber-100 text-amber-800 border border-amber-200' 
-                            : 'bg-slate-100 text-slate-600 border border-slate-200'
-                        }">
-                            <i class="fa-solid ${member.hasContributed ? 'fa-check-double text-amber-600' : 'fa-clock text-slate-400'}"></i>
-                            <span>${member.hasContributed ? formatMoney(member.amount) : 'En attente'}</span>
-                        </button>
-                    </div>
-                </div>
-            `}).join('');
+                    <button onclick="toggleMemberPresence('${m.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+                        pres ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-slate-100 text-slate-600 border border-slate-200'
+                    }">
+                        ${pres ? 'Présent' : 'Absent'}
+                    </button>
+                </div>`;
+            }).join('');
         }
 
-        // Basculer la présence d'un parapsychologue pour la date sélectionnée
-        function togglePresence(id) {
-            if (!sessions[currentSessionDate]) {
-                sessions[currentSessionDate] = { note: '', presentIds: [] };
-            }
-            const list = sessions[currentSessionDate].presentIds;
-            const index = list.indexOf(id);
-
-            if (index === -1) {
-                list.push(id);
-            } else {
-                list.splice(index, 1);
-            }
-
-            // Nettoyer si séance vide
-            if (list.length === 0 && (!sessions[currentSessionDate].note || sessions[currentSessionDate].note.trim() === '')) {
-                delete sessions[currentSessionDate];
-            }
-
-            saveToStorage();
-            renderApp();
-        }
-
-        // Basculer le statut de contribution
-        function toggleContribution(id) {
-            const member = members.find(m => m.id === id);
-            if (member) {
-                member.hasContributed = !member.hasContributed;
-                saveToStorage();
-                renderApp();
-            }
-        }
-
-        // Recherche et Filtres
-        function handleSearch(value) {
-            searchQuery = value.trim().toLowerCase();
-            renderMembersList();
-        }
-
-        function setFilter(filter) {
-            currentFilter = filter;
-            document.querySelectorAll('.filter-btn').forEach(btn => {
-                if (btn.dataset.filter === filter) {
-                    btn.className = 'filter-btn active px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap bg-slate-900 text-white';
-                } else {
-                    btn.className = 'filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200';
-                }
-            });
-            renderMembersList();
-        }
-
-        // Modale Ajout / Édition de parapsychologue
-        function openMemberModal(id = null) {
-            const modal = document.getElementById('memberModal');
-            const form = document.getElementById('memberForm');
-            const title = document.getElementById('modalTitle');
-            document.getElementById('modalCurrencyLabel').textContent = currentCurrency;
-
-            form.reset();
-
-            if (id) {
-                const member = members.find(m => m.id === id);
-                if (member) {
-                    title.textContent = 'Modifier le parapsychologue';
-                    document.getElementById('memberId').value = member.id;
-                    document.getElementById('memberName').value = member.name;
-                    document.getElementById('memberRole').value = member.role || '';
-                    document.getElementById('memberPhone').value = member.phone || '';
-                    document.getElementById('memberAmount').value = member.amount || '';
-                    document.getElementById('memberPresent').checked = isMemberPresentOnDate(member.id, currentSessionDate);
-                    document.getElementById('memberContributed').checked = member.hasContributed;
-                }
-            } else {
-                title.textContent = 'Ajouter un parapsychologue';
-                document.getElementById('memberId').value = '';
-                document.getElementById('memberPresent').checked = true;
-                document.getElementById('memberContributed').checked = false;
-            }
-
-            modal.classList.remove('hidden');
-            setTimeout(() => document.getElementById('memberName').focus(), 100);
-        }
-
-        function closeMemberModal() {
-            document.getElementById('memberModal').classList.add('hidden');
-        }
-
-        function saveMember(event) {
-            event.preventDefault();
-            const id = document.getElementById('memberId').value;
-            const name = document.getElementById('memberName').value.trim();
-            const role = document.getElementById('memberRole').value.trim();
-            const phone = document.getElementById('memberPhone').value.trim();
-            const amount = parseFloat(document.getElementById('memberAmount').value) || 0;
-            const isPresent = document.getElementById('memberPresent').checked;
-            const hasContributed = document.getElementById('memberContributed').checked;
-
-            if (!name) return;
-
-            let targetId = id;
-
-            if (id) {
-                const index = members.findIndex(m => m.id === id);
-                if (index !== -1) {
-                    members[index] = { ...members[index], name, role, phone, amount, hasContributed };
-                    showToast("Fiche du parapsychologue mise à jour");
-                }
-            } else {
-                targetId = 'p_' + Date.now().toString();
-                const newMember = {
-                    id: targetId,
-                    name,
-                    role,
-                    phone,
-                    amount,
-                    hasContributed
-                };
-                members.unshift(newMember);
-                showToast("Parapsychologue ajouté au cercle");
-            }
-
-            // Mettre à jour sa présence pour la séance sélectionnée
-            if (!sessions[currentSessionDate]) {
-                sessions[currentSessionDate] = { note: '', presentIds: [] };
-            }
-            const presentList = sessions[currentSessionDate].presentIds;
-            const pIdx = presentList.indexOf(targetId);
-            if (isPresent && pIdx === -1) {
-                presentList.push(targetId);
-            } else if (!isPresent && pIdx !== -1) {
-                presentList.splice(pIdx, 1);
-            }
-            if (presentList.length === 0 && !sessions[currentSessionDate].note) {
-                delete sessions[currentSessionDate];
-            }
-
-            saveToStorage();
-            renderApp();
-            closeMemberModal();
-        }
-
-        // Modale Historique des Séances
         function openHistoryModal() {
             const container = document.getElementById('historyListContainer');
-            const dateKeys = Object.keys(sessions)
-                .filter(k => (sessions[k].presentIds && sessions[k].presentIds.length > 0) || (sessions[k].note && sessions[k].note.trim() !== ''))
-                .sort((a, b) => b.localeCompare(a)); // Du plus récent au plus ancien
-
-            if (dateKeys.length === 0) {
-                container.innerHTML = `
-                    <div class="text-center py-8 text-slate-500">
-                        <i class="fa-solid fa-calendar-xmark text-3xl text-slate-300 mb-2"></i>
-                        <p class="text-sm font-medium">Aucune séance enregistrée pour le moment.</p>
-                        <p class="text-xs mt-1">Pointez des présences sur une date pour créer automatiquement une séance dans l'historique.</p>
-                    </div>
-                `;
+            const keys = getRecordedSessionsKeys().sort((a, b) => b.localeCompare(a));
+            if (keys.length === 0) {
+                container.innerHTML = `<p class="text-sm text-slate-500 text-center py-6">Aucune séance enregistrée pour le moment.</p>`;
             } else {
-                container.innerHTML = dateKeys.map(dateKey => {
-                    const sess = sessions[dateKey];
-                    const validPresentIds = (sess.presentIds || []).filter(pid => members.some(m => m.id === pid));
-                    const isSelected = dateKey === currentSessionDate;
-                    const presentNames = validPresentIds
-                        .map(pid => members.find(m => m.id === pid)?.name)
-                        .filter(Boolean);
-
+                container.innerHTML = keys.map(k => {
+                    const s = appState.sessions[k];
+                    const count = (s.presentIds || []).filter(id => appState.members.some(m => m.id === id)).length;
                     return `
-                        <div class="p-4 rounded-xl border ${isSelected ? 'border-indigo-500 bg-indigo-50/40' : 'border-slate-200 bg-white hover:bg-slate-50'} transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div class="space-y-1">
-                                <div class="flex items-center gap-2">
-                                    <span class="font-bold text-slate-900 text-sm">${formatFrenchSessionDate(dateKey)}</span>
-                                    ${isSelected ? '<span class="px-2 py-0.5 text-[10px] font-semibold bg-indigo-600 text-white rounded-full">Affichée</span>' : ''}
-                                </div>
-                                ${sess.note ? `<p class="text-xs text-slate-600 italic">"${escapeHTML(sess.note)}"</p>` : ''}
-                                <p class="text-xs text-emerald-700 font-medium">
-                                    <i class="fa-solid fa-user-check mr-1"></i>
-                                    ${validPresentIds.length} présent(s)${presentNames.length > 0 ? ' : ' + escapeHTML(presentNames.join(', ')) : ''}
-                                </p>
-                            </div>
-                            <button onclick="selectDateFromHistory('${dateKey}')" class="shrink-0 px-3.5 py-2 bg-slate-900 hover:bg-indigo-600 text-white rounded-xl text-xs font-medium transition">
-                                Ouvrir cette séance
-                            </button>
+                    <div class="p-4 rounded-xl border ${k === currentSessionDate ? 'border-indigo-500 bg-indigo-50/40' : 'border-slate-200'} flex items-center justify-between gap-3">
+                        <div>
+                            <p class="font-bold text-sm text-slate-900">${formatFrenchSessionDate(k)}</p>
+                            ${s.note ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHTML(s.note)}</p>` : ''}
+                            <p class="text-xs font-semibold text-emerald-700 mt-1">${count} / ${appState.members.length} présents</p>
                         </div>
-                    `;
+                        <button onclick="closeHistoryModal(); changeSessionDate('${k}');" class="px-3.5 py-2 bg-slate-900 hover:bg-indigo-600 text-white rounded-xl text-xs font-semibold transition">
+                            Ouvrir
+                        </button>
+                    </div>`;
                 }).join('');
             }
-
             document.getElementById('historyModal').classList.remove('hidden');
         }
 
@@ -1110,17 +1113,582 @@
             document.getElementById('historyModal').classList.add('hidden');
         }
 
-        function selectDateFromHistory(dateKey) {
-            closeHistoryModal();
-            changeSessionDate(dateKey);
+        // =====================================================================
+        // ONGLET 2 : CONTRIBUTIONS MENSUELLES
+        // =====================================================================
+        function changeSelectedMonth(ym) {
+            if (!ym) return;
+            currentMonth = ym;
+            renderMonthlyTab();
         }
 
-        // Confirmations personnalisées
-        function openConfirmModal(title, message, btnColorClass, callback) {
+        function updateStandardMonthlyFee(val) {
+            appState.standardMonthlyFee = Math.max(0, parseFloat(val) || 0);
+            saveState();
+            renderMonthlyTab();
+            showToast("Tarif mensuel standard mis à jour");
+        }
+
+        function getMemberMonthlyPayment(memberId, ym = currentMonth) {
+            return appState.monthlyPayments[ym] ? appState.monthlyPayments[ym][memberId] : null;
+        }
+
+        function getMemberAnnualTotal(memberId, yearStr) {
+            let sum = 0;
+            Object.keys(appState.monthlyPayments).forEach(ym => {
+                if (ym.startsWith(yearStr + '-') && appState.monthlyPayments[ym][memberId]) {
+                    sum += Number(appState.monthlyPayments[ym][memberId].amount) || 0;
+                }
+            });
+            return sum;
+        }
+
+        function quickToggleMonthlyPayment(memberId) {
+            if (!appState.monthlyPayments[currentMonth]) {
+                appState.monthlyPayments[currentMonth] = {};
+            }
+            if (appState.monthlyPayments[currentMonth][memberId]) {
+                delete appState.monthlyPayments[currentMonth][memberId];
+                showToast("Paiement mensuel annulé");
+            } else {
+                appState.monthlyPayments[currentMonth][memberId] = {
+                    amount: appState.standardMonthlyFee,
+                    date: DEFAULT_TODAY
+                };
+                showToast("Cotisation mensuelle validée");
+            }
+            saveState();
+            renderMonthlyTab();
+        }
+
+        function openMonthlyEditModal(memberId) {
+            const member = appState.members.find(m => m.id === memberId);
+            if (!member) return;
+            const existing = getMemberMonthlyPayment(memberId);
+            document.getElementById('editMonthlyMemberId').value = memberId;
+            document.getElementById('monthlyEditSubtitle').textContent = `${member.name} — ${formatFrenchMonth(currentMonth)}`;
+            document.getElementById('editMonthlyAmount').value = existing ? existing.amount : appState.standardMonthlyFee;
+            document.getElementById('editMonthlyDate').value = existing ? existing.date : DEFAULT_TODAY;
+            document.getElementById('monthlyEditModal').classList.remove('hidden');
+        }
+
+        function closeMonthlyEditModal() {
+            document.getElementById('monthlyEditModal').classList.add('hidden');
+        }
+
+        function saveMonthlyPaymentForm(e) {
+            e.preventDefault();
+            const memberId = document.getElementById('editMonthlyMemberId').value;
+            const amount = parseFloat(document.getElementById('editMonthlyAmount').value) || 0;
+            const date = document.getElementById('editMonthlyDate').value || DEFAULT_TODAY;
+
+            if (!appState.monthlyPayments[currentMonth]) appState.monthlyPayments[currentMonth] = {};
+            if (amount > 0) {
+                appState.monthlyPayments[currentMonth][memberId] = { amount, date };
+                showToast("Versement mensuel enregistré");
+            } else {
+                delete appState.monthlyPayments[currentMonth][memberId];
+            }
+            saveState();
+            renderMonthlyTab();
+            closeMonthlyEditModal();
+        }
+
+        function setMonthFilter(f) {
+            monthFilter = f;
+            document.querySelectorAll('.month-filter-btn').forEach(btn => {
+                btn.className = btn.dataset.monthFilter === f
+                    ? 'month-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 text-white transition whitespace-nowrap'
+                    : 'month-filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap';
+            });
+            renderMonthlyTab();
+        }
+
+        function renderMonthlyTab() {
+            document.getElementById('monthlyHeadingTitle').textContent = `Cotisations — ${formatFrenchMonth(currentMonth)}`;
+            const yearStr = currentMonth.split('-')[0];
+            document.getElementById('annualYearHeader').textContent = yearStr;
+
+            const totalMembers = appState.members.length;
+            let paidCount = 0;
+            let collectedSum = 0;
+
+            appState.members.forEach(m => {
+                const pay = getMemberMonthlyPayment(m.id);
+                if (pay && pay.amount > 0) {
+                    paidCount++;
+                    collectedSum += Number(pay.amount) || 0;
+                }
+            });
+
+            const pendingCount = totalMembers - paidCount;
+            const expectedTotal = totalMembers * appState.standardMonthlyFee;
+            const remaining = Math.max(0, expectedTotal - collectedSum);
+            const pct = totalMembers > 0 ? Math.round((paidCount / totalMembers) * 100) : 0;
+
+            document.getElementById('kpiMonthPaidCount').textContent = `${paidCount} / ${totalMembers}`;
+            document.getElementById('kpiMonthPercentBadge').textContent = `${pct}%`;
+            document.getElementById('kpiMonthPendingCount').textContent = pendingCount;
+            document.getElementById('kpiMonthCollected').textContent = formatMoney(collectedSum);
+            document.getElementById('kpiMonthRemaining').textContent = formatMoney(remaining);
+
+            document.getElementById('month-count-all').textContent = totalMembers;
+            document.getElementById('month-count-paid').textContent = paidCount;
+            document.getElementById('month-count-pending').textContent = pendingCount;
+
+            const filtered = appState.members.filter(m => {
+                const pay = getMemberMonthlyPayment(m.id);
+                const isPaid = pay && pay.amount > 0;
+                const matchText = m.name.toLowerCase().includes(monthSearch);
+                if (!matchText) return false;
+                if (monthFilter === 'paid') return isPaid;
+                if (monthFilter === 'pending') return !isPaid;
+                return true;
+            });
+
+            const tbody = document.getElementById('monthlyTableBody');
+            const mobile = document.getElementById('monthlyMobileList');
+            const empty = document.getElementById('monthlyEmptyState');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                mobile.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map(m => {
+                const pay = getMemberMonthlyPayment(m.id);
+                const isPaid = pay && pay.amount > 0;
+                const annual = getMemberAnnualTotal(m.id, yearStr);
+                return `
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-3.5 px-6">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-full bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0">${getInitials(m.name)}</div>
+                            <div>
+                                <div class="font-semibold text-slate-900">${escapeHTML(m.name)}</div>
+                                <div class="text-xs text-slate-400">${escapeHTML(m.role || 'Membre')}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4 text-center">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${
+                            isPaid ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'
+                        }">
+                            <i class="fa-solid ${isPaid ? 'fa-circle-check' : 'fa-clock'}"></i>
+                            <span>${isPaid ? 'Payé' : 'En attente'}</span>
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-4 text-right font-bold text-slate-900">
+                        ${isPaid ? formatMoney(pay.amount) : `<span class="text-slate-400 font-normal">0 ${appState.currency}</span>`}
+                    </td>
+                    <td class="py-3.5 px-4 text-center text-xs text-slate-500">
+                        ${isPaid ? pay.date : '—'}
+                    </td>
+                    <td class="py-3.5 px-4 text-right font-semibold text-indigo-700">
+                        ${formatMoney(annual)}
+                    </td>
+                    <td class="py-3.5 px-6 text-right">
+                        <div class="flex items-center justify-end gap-1.5">
+                            <button onclick="quickToggleMonthlyPayment('${m.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                                isPaid
+                                ? 'bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200'
+                                : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
+                            }">
+                                ${isPaid ? 'Annuler' : 'Valider le mois'}
+                            </button>
+                            <button onclick="openMonthlyEditModal('${m.id}')" title="Modifier le montant" class="p-2 text-slate-400 hover:text-indigo-600 rounded-lg">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            mobile.innerHTML = filtered.map(m => {
+                const pay = getMemberMonthlyPayment(m.id);
+                const isPaid = pay && pay.amount > 0;
+                return `
+                <div class="p-4 flex items-center justify-between gap-3">
+                    <div>
+                        <p class="font-semibold text-sm text-slate-900">${escapeHTML(m.name)}</p>
+                        <p class="text-xs text-slate-500">${isPaid ? `Payé : ${formatMoney(pay.amount)} (${pay.date})` : 'En attente de paiement'}</p>
+                    </div>
+                    <button onclick="quickToggleMonthlyPayment('${m.id}')" class="px-3 py-2 rounded-xl text-xs font-bold ${
+                        isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-600 text-white'
+                    }">
+                        ${isPaid ? 'Payé ✓' : 'Valider'}
+                    </button>
+                </div>`;
+            }).join('');
+        }
+
+        function exportMonthlyCSV() {
+            const headers = ["Mois", "Membre", "Poste", "Statut", `Montant (${appState.currency})`, "Date de paiement"];
+            const rows = appState.members.map(m => {
+                const pay = getMemberMonthlyPayment(m.id);
+                const isPaid = pay && pay.amount > 0;
+                return [
+                    `"${formatFrenchMonth(currentMonth)}"`,
+                    `"${m.name}"`,
+                    `"${m.role || ''}"`,
+                    isPaid ? "Payé" : "En attente",
+                    isPaid ? pay.amount : 0,
+                    isPaid ? pay.date : ""
+                ];
+            });
+            const csv = "\uFEFF" + [headers.join(";"), ...rows.map(r => r.join(";"))].join("\n");
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `cotisations_mensuelles_${currentMonth}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("Export CSV mensuel téléchargé");
+        }
+
+        // =====================================================================
+        // ONGLET 3 : CONTRIBUTIONS SPÉCIALES
+        // =====================================================================
+        function openSpecialEventModal() {
+            document.getElementById('spEventTitle').value = '';
+            document.getElementById('spEventDate').value = DEFAULT_TODAY;
+            document.getElementById('spEventSuggested').value = '';
+            document.getElementById('spEventGoal').value = '';
+            document.getElementById('specialEventModal').classList.remove('hidden');
+        }
+
+        function closeSpecialEventModal() {
+            document.getElementById('specialEventModal').classList.add('hidden');
+        }
+
+        function saveSpecialEvent(e) {
+            e.preventDefault();
+            const title = document.getElementById('spEventTitle').value.trim();
+            const date = document.getElementById('spEventDate').value;
+            const suggestedAmount = parseFloat(document.getElementById('spEventSuggested').value) || 0;
+            const goalAmount = parseFloat(document.getElementById('spEventGoal').value) || 0;
+
+            if (!title) return;
+            const newEv = {
+                id: 'ev_' + Date.now(),
+                title,
+                date,
+                suggestedAmount,
+                goalAmount,
+                contributions: {}
+            };
+            appState.specialEvents.unshift(newEv);
+            activeSpecialEventId = newEv.id;
+            saveState();
+            renderAll();
+            closeSpecialEventModal();
+            showToast("Événement spécial créé");
+        }
+
+        function selectSpecialEvent(evId) {
+            activeSpecialEventId = evId;
+            renderSpecialTab();
+        }
+
+        function quickToggleSpecialContribution(memberId) {
+            const ev = appState.specialEvents.find(e => e.id === activeSpecialEventId);
+            if (!ev) return;
+
+            if (ev.contributions[memberId] && ev.contributions[memberId] > 0) {
+                delete ev.contributions[memberId];
+                showToast("Participation retirée");
+            } else {
+                if (ev.suggestedAmount > 0) {
+                    ev.contributions[memberId] = ev.suggestedAmount;
+                    showToast("Contribution spéciale validée");
+                } else {
+                    openSpecialContribModal(memberId);
+                    return;
+                }
+            }
+            saveState();
+            renderSpecialTab();
+        }
+
+        function openSpecialContribModal(memberId) {
+            const ev = appState.specialEvents.find(e => e.id === activeSpecialEventId);
+            const member = appState.members.find(m => m.id === memberId);
+            if (!ev || !member) return;
+
+            document.getElementById('spContribMemberId').value = memberId;
+            document.getElementById('specialContribSubtitle').textContent = `${member.name} — ${ev.title}`;
+            document.getElementById('spContribAmount').value = ev.contributions[memberId] || ev.suggestedAmount || '';
+            document.getElementById('specialContribModal').classList.remove('hidden');
+        }
+
+        function closeSpecialContribModal() {
+            document.getElementById('specialContribModal').classList.add('hidden');
+        }
+
+        function saveSpecialContribution(e) {
+            e.preventDefault();
+            const ev = appState.specialEvents.find(e => e.id === activeSpecialEventId);
+            const memberId = document.getElementById('spContribMemberId').value;
+            const amt = parseFloat(document.getElementById('spContribAmount').value) || 0;
+            if (!ev) return;
+
+            if (amt > 0) {
+                ev.contributions[memberId] = amt;
+                showToast("Participation enregistrée");
+            } else {
+                delete ev.contributions[memberId];
+            }
+            saveState();
+            renderSpecialTab();
+            closeSpecialContribModal();
+        }
+
+        function setSpecialFilter(f) {
+            specialFilter = f;
+            document.querySelectorAll('.special-filter-btn').forEach(btn => {
+                btn.className = btn.dataset.specialFilter === f
+                    ? 'special-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white transition'
+                    : 'special-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+            });
+            renderSpecialTab();
+        }
+
+        function renderSpecialTab() {
+            const cardsGrid = document.getElementById('specialEventsCardsGrid');
+            const activePanel = document.getElementById('activeSpecialEventPanel');
+            const noState = document.getElementById('noSpecialEventState');
+
+            if (appState.specialEvents.length === 0) {
+                cardsGrid.innerHTML = '';
+                activePanel.classList.add('hidden');
+                noState.classList.remove('hidden');
+                return;
+            }
+
+            noState.classList.add('hidden');
+            activePanel.classList.remove('hidden');
+
+            if (!appState.specialEvents.some(e => e.id === activeSpecialEventId)) {
+                activeSpecialEventId = appState.specialEvents[0].id;
+            }
+
+            // Rendu des cartes d'événements cliquables
+            cardsGrid.innerHTML = appState.specialEvents.map(ev => {
+                const collected = Object.values(ev.contributions || {}).reduce((s, v) => s + (Number(v) || 0), 0);
+                const pct = ev.goalAmount > 0 ? Math.min(100, Math.round((collected / ev.goalAmount) * 100)) : 0;
+                const isSelected = ev.id === activeSpecialEventId;
+                const contributorsCount = Object.keys(ev.contributions || {}).filter(k => ev.contributions[k] > 0 && appState.members.some(m => m.id === k)).length;
+
+                return `
+                <div onclick="selectSpecialEvent('${ev.id}')" class="cursor-pointer rounded-2xl p-5 border-2 transition ${
+                    isSelected
+                    ? 'bg-white border-indigo-600 shadow-md shadow-indigo-500/10'
+                    : 'bg-white border-slate-200/80 hover:border-indigo-300 shadow-xs'
+                }">
+                    <div class="flex items-start justify-between gap-2">
+                        <h4 class="font-bold text-slate-900 text-base">${escapeHTML(ev.title)}</h4>
+                        <span class="px-2 py-0.5 text-[11px] font-bold rounded-full ${isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">
+                            ${pct}%
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1"><i class="fa-regular fa-calendar mr-1"></i> Échéance : ${ev.date || 'Non définie'}</p>
+                    <div class="mt-4">
+                        <div class="flex justify-between text-xs font-semibold mb-1.5">
+                            <span class="text-emerald-600">${formatMoney(collected)}</span>
+                            <span class="text-slate-400">Objectif : ${formatMoney(ev.goalAmount)}</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                            <div class="bg-indigo-600 h-2 rounded-full transition-all" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-3">${contributorsCount} / ${appState.members.length} membres ont participé</p>
+                </div>`;
+            }).join('');
+
+            // Détail de l'événement actif
+            const activeEv = appState.specialEvents.find(e => e.id === activeSpecialEventId);
+            const collectedActive = Object.values(activeEv.contributions || {}).reduce((s, v) => s + (Number(v) || 0), 0);
+
+            document.getElementById('activeEventTitle').textContent = activeEv.title;
+            document.getElementById('activeEventDateBadge').textContent = `Échéance : ${activeEv.date || '—'}`;
+            document.getElementById('activeEventMeta').textContent = activeEv.suggestedAmount > 0
+                ? `Participation suggérée : ${formatMoney(activeEv.suggestedAmount)} par membre • Objectif : ${formatMoney(activeEv.goalAmount)}`
+                : `Participation libre • Objectif global : ${formatMoney(activeEv.goalAmount)}`;
+            document.getElementById('activeEventCollectedTotal').textContent = formatMoney(collectedActive);
+
+            const yesCount = appState.members.filter(m => (activeEv.contributions[m.id] || 0) > 0).length;
+            const noCount = appState.members.length - yesCount;
+
+            document.getElementById('sp-count-all').textContent = appState.members.length;
+            document.getElementById('sp-count-yes').textContent = yesCount;
+            document.getElementById('sp-count-no').textContent = noCount;
+
+            const filtered = appState.members.filter(m => {
+                const amt = activeEv.contributions[m.id] || 0;
+                const hasContrib = amt > 0;
+                if (!m.name.toLowerCase().includes(specialSearch)) return false;
+                if (specialFilter === 'contributed') return hasContrib;
+                if (specialFilter === 'pending') return !hasContrib;
+                return true;
+            });
+
+            const tbody = document.getElementById('specialTableBody');
+            const mobile = document.getElementById('specialMobileList');
+
+            tbody.innerHTML = filtered.map(m => {
+                const amt = activeEv.contributions[m.id] || 0;
+                const hasContrib = amt > 0;
+                return `
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-3.5 px-6">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-full bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0">${getInitials(m.name)}</div>
+                            <div>
+                                <div class="font-semibold text-slate-900">${escapeHTML(m.name)}</div>
+                                <div class="text-xs text-slate-400">${escapeHTML(m.role || 'Membre')}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4 text-center">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${
+                            hasContrib ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'
+                        }">
+                            <i class="fa-solid ${hasContrib ? 'fa-circle-check' : 'fa-minus'}"></i>
+                            <span>${hasContrib ? 'A contribué' : 'Non contribué'}</span>
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-4 text-right font-bold text-slate-900">
+                        ${hasContrib ? formatMoney(amt) : `0 ${appState.currency}`}
+                    </td>
+                    <td class="py-3.5 px-6 text-right">
+                        <div class="flex items-center justify-end gap-1.5">
+                            <button onclick="quickToggleSpecialContribution('${m.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                                hasContrib
+                                ? 'bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200'
+                                : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                            }">
+                                ${hasContrib ? 'Retirer' : 'Valider'}
+                            </button>
+                            <button onclick="openSpecialContribModal('${m.id}')" title="Saisir un montant" class="p-2 text-slate-400 hover:text-indigo-600 rounded-lg">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            mobile.innerHTML = filtered.map(m => {
+                const amt = activeEv.contributions[m.id] || 0;
+                const hasContrib = amt > 0;
+                return `
+                <div class="p-4 flex items-center justify-between gap-3">
+                    <div>
+                        <p class="font-semibold text-sm text-slate-900">${escapeHTML(m.name)}</p>
+                        <p class="text-xs text-slate-500">${hasContrib ? `Contribué : ${formatMoney(amt)}` : 'Non contribué'}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="openSpecialContribModal('${m.id}')" class="p-2 bg-slate-100 rounded-xl text-xs text-slate-600"><i class="fa-solid fa-pen"></i></button>
+                        <button onclick="quickToggleSpecialContribution('${m.id}')" class="px-3 py-2 rounded-xl text-xs font-bold ${
+                            hasContrib ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-600 text-white'
+                        }">
+                            ${hasContrib ? 'Validé ✓' : 'Valider'}
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function askDeleteActiveSpecialEvent() {
+            const ev = appState.specialEvents.find(e => e.id === activeSpecialEventId);
+            if (!ev) return;
+            openConfirmModal("Supprimer l'événement", `Voulez-vous supprimer la cagnotte "${ev.title}" et toutes ses participations ?`, () => {
+                appState.specialEvents = appState.specialEvents.filter(e => e.id !== activeSpecialEventId);
+                activeSpecialEventId = appState.specialEvents.length > 0 ? appState.specialEvents[0].id : null;
+                saveState();
+                renderAll();
+                showToast("Événement supprimé");
+            });
+        }
+
+        // =====================================================================
+        // GESTION DES MEMBRES & MODALES COMMUNES
+        // =====================================================================
+        function openMemberModal(id = null) {
+            document.getElementById('memberForm').reset();
+            if (id) {
+                const m = appState.members.find(x => x.id === id);
+                if (!m) return;
+                document.getElementById('memberModalTitle').textContent = 'Modifier le membre';
+                document.getElementById('memberId').value = m.id;
+                document.getElementById('memberName').value = m.name;
+                document.getElementById('memberRole').value = m.role || '';
+                document.getElementById('memberPhone').value = m.phone || '';
+                document.getElementById('memberStatus').value = m.status || 'Actif';
+            } else {
+                document.getElementById('memberModalTitle').textContent = 'Ajouter un membre';
+                document.getElementById('memberId').value = '';
+            }
+            document.getElementById('memberModal').classList.remove('hidden');
+        }
+
+        function closeMemberModal() {
+            document.getElementById('memberModal').classList.add('hidden');
+        }
+
+        function saveMember(e) {
+            e.preventDefault();
+            const id = document.getElementById('memberId').value;
+            const name = document.getElementById('memberName').value.trim();
+            const role = document.getElementById('memberRole').value.trim();
+            const phone = document.getElementById('memberPhone').value.trim();
+            const status = document.getElementById('memberStatus').value;
+            if (!name) return;
+
+            if (id) {
+                const idx = appState.members.findIndex(m => m.id === id);
+                if (idx !== -1) appState.members[idx] = { ...appState.members[idx], name, role, phone, status };
+                showToast("Fiche membre mise à jour");
+            } else {
+                appState.members.unshift({ id: 'm_' + Date.now(), name, role, phone, status });
+                showToast("Nouveau membre ajouté");
+            }
+            saveState();
+            renderAll();
+            closeMemberModal();
+        }
+
+        function askDeleteMember(id) {
+            const m = appState.members.find(x => x.id === id);
+            if (!m) return;
+            openConfirmModal("Supprimer le membre", `Retirer "${m.name}" du club ?`, () => {
+                appState.members = appState.members.filter(x => x.id !== id);
+                saveState();
+                renderAll();
+                showToast("Membre supprimé");
+            });
+        }
+
+        function askResetDemo() {
+            openConfirmModal("Réinitialiser la démonstration", "Restaurer les 8 membres du club sportif, les séances et les cagnottes d'exemple ?", () => {
+                appState = getDemoData();
+                currentSessionDate = DEFAULT_TODAY;
+                currentMonth = DEFAULT_MONTH;
+                activeSpecialEventId = appState.specialEvents[0].id;
+                document.getElementById('sessionDateInput').value = currentSessionDate;
+                document.getElementById('monthPickerInput').value = currentMonth;
+                saveState();
+                renderAll();
+                showToast("Données de démonstration restaurées");
+            });
+        }
+
+        function openConfirmModal(title, message, callback) {
             document.getElementById('confirmTitle').textContent = title;
             document.getElementById('confirmMessage').textContent = message;
-            const btn = document.getElementById('confirmActionBtn');
-            btn.className = `px-4 py-2 text-white rounded-xl text-sm font-medium transition ${btnColorClass}`;
             pendingConfirmCallback = callback;
             document.getElementById('confirmModal').classList.remove('hidden');
         }
@@ -1131,145 +1699,20 @@
         }
 
         document.getElementById('confirmActionBtn').addEventListener('click', () => {
-            if (pendingConfirmCallback) {
-                pendingConfirmCallback();
-            }
+            if (pendingConfirmCallback) pendingConfirmCallback();
             closeConfirmModal();
         });
 
-        function askDeleteMember(id) {
-            const member = members.find(m => m.id === id);
-            if (!member) return;
-            openConfirmModal(
-                "Supprimer le parapsychologue",
-                `Voulez-vous vraiment retirer "${member.name}" de la liste et de l'historique ?`,
-                "bg-rose-600 hover:bg-rose-700",
-                () => {
-                    members = members.filter(m => m.id !== id);
-                    // Retirer aussi son ID de toutes les séances enregistrées
-                    Object.keys(sessions).forEach(dateKey => {
-                        if (sessions[dateKey].presentIds) {
-                            sessions[dateKey].presentIds = sessions[dateKey].presentIds.filter(pid => pid !== id);
-                        }
-                    });
-                    saveToStorage();
-                    renderApp();
-                    showToast("Parapsychologue supprimé");
-                }
-            );
-        }
-
-        function askResetSampleData() {
-            openConfirmModal(
-                "Réinitialiser avec les exemples",
-                "Cette action remplacera les données actuelles par la liste d'exemple des parapsychologues et deux séances types.",
-                "bg-indigo-600 hover:bg-indigo-700",
-                () => {
-                    loadSampleData(true);
-                    goToToday();
-                }
-            );
-        }
-
-        function askClearAll() {
-            if (members.length === 0) return;
-            openConfirmModal(
-                "Vider toute la liste",
-                "Attention : tous les parapsychologues et l'historique des séances seront définitivement supprimés.",
-                "bg-rose-600 hover:bg-rose-700",
-                () => {
-                    members = [];
-                    sessions = {};
-                    saveToStorage();
-                    renderApp();
-                    showToast("Toutes les données ont été effacées");
-                }
-            );
-        }
-
-        // Exportation CSV incluant la date, le jour, la présence du jour et le total des séances
-        function exportToCSV() {
-            if (members.length === 0) {
-                showToast("Aucune donnée à exporter", "error");
-                return;
-            }
-
-            const sessionLabel = formatFrenchSessionDate(currentSessionDate);
-            const sessionNote = getSessionData(currentSessionDate).note || "Aucune note";
-            const totalRecordedSessions = getRecordedSessionsCount();
-
-            const headers = [
-                "Séance (Date & Jour)",
-                "Thème / Observation séance",
-                "Nom du parapsychologue",
-                "Spécialité",
-                "Téléphone",
-                "Présence à cette séance",
-                "Total séances suivies",
-                `Montant cotisation (${currentCurrency})`,
-                "Statut contribution"
-            ];
-
-            const rows = members.map(m => {
-                const isPresent = isMemberPresentOnDate(m.id, currentSessionDate);
-                const totalAttendances = getMemberTotalAttendances(m.id);
-                return [
-                    `"${sessionLabel}"`,
-                    `"${sessionNote.replace(/"/g, '""')}"`,
-                    `"${(m.name || '').replace(/"/g, '""')}"`,
-                    `"${(m.role || '').replace(/"/g, '""')}"`,
-                    `"${(m.phone || '').replace(/"/g, '""')}"`,
-                    isPresent ? "Présent avec moi" : "Absent",
-                    `"${totalAttendances} / ${totalRecordedSessions}"`,
-                    m.amount || 0,
-                    m.hasContributed ? "A contribué" : "En attente"
-                ];
-            });
-
-            const csvContent = "\uFEFF" + [headers.join(";"), ...rows.map(e => e.join(";"))].join("\n");
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            
-            const link = document.createElement("a");
-            link.setAttribute("href", url);
-            link.setAttribute("download", `seance_parapsychologues_${currentSessionDate}.csv`);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(url);
-
-            showToast("Bilan CSV de la séance téléchargé");
-        }
-
-        // Notifications Toast
-        let toastTimeout;
-        function showToast(message, type = 'success') {
-            const toast = document.getElementById('toast');
-            const toastMsg = document.getElementById('toastMessage');
-            const toastIcon = document.getElementById('toastIcon');
-
-            toastMsg.textContent = message;
-            toastIcon.className = type === 'error' 
-                ? 'fa-solid fa-circle-exclamation text-rose-400' 
+        let toastTimer;
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            document.getElementById('toastIcon').className = type === 'error'
+                ? 'fa-solid fa-circle-exclamation text-rose-400'
                 : 'fa-solid fa-circle-check text-emerald-400';
-
-            toast.classList.remove('translate-y-20', 'opacity-0');
-            clearTimeout(toastTimeout);
-            toastTimeout = setTimeout(() => {
-                toast.classList.add('translate-y-20', 'opacity-0');
-            }, 3000);
-        }
-
-        // Sécurité XSS
-        function escapeHTML(str) {
-            if (!str) return '';
-            return str.replace(/[&<>'"]/g, tag => ({
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                "'": '&#39;',
-                '"': '&quot;'
-            }[tag]));
+            t.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.add('translate-y-20', 'opacity-0'), 2800);
         }
     </script>
 </body>
