@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AssociaGest - Gestion des Membres, Présences & Contributions</title>
+    <title>ParapsyGest - Suivi des Parapsychologues, Séances & Contributions</title>
     <!-- Chargement de Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Chargement de FontAwesome pour les icônes -->
@@ -18,12 +18,13 @@
                         sans: ['Inter', 'sans-serif'],
                     },
                     colors: {
-                        primary: {
-                            50: '#eef2ff',
-                            100: '#e0e7ff',
-                            500: '#6366f1',
-                            600: '#4f46e5',
-                            700: '#4338ca',
+                        mystic: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            500: '#7c3aed',
+                            600: '#6d28d9',
+                            700: '#5b21b6',
+                            900: '#2e1065',
                         }
                     }
                 }
@@ -34,41 +35,45 @@
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
     <!-- Barre de navigation supérieure -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
             <!-- Logo et Titre -->
             <div class="flex items-center gap-3">
-                <div class="bg-primary-600 text-white p-2.5 rounded-xl shadow-md shadow-primary-500/20">
-                    <i class="fa-solid fa-users-gear text-xl"></i>
+                <div class="bg-gradient-to-br from-indigo-500 to-purple-600 text-white p-2.5 rounded-xl shadow-md shadow-indigo-500/30 border border-indigo-400/30">
+                    <i class="fa-solid fa-eye text-xl"></i>
                 </div>
                 <div>
-                    <h1 class="font-bold text-lg sm:text-xl text-slate-900 leading-tight">AssociaGest</h1>
-                    <p class="text-xs text-slate-500 hidden sm:block">Suivi des présences & cotisations</p>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-bold text-lg sm:text-xl text-white leading-tight tracking-tight">ParapsyGest</h1>
+                        <span class="hidden sm:inline-block px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-full">Cercle & Séances</span>
+                    </div>
+                    <p class="text-xs text-slate-400 hidden sm:block">Présences des parapsychologues par séance & cotisations</p>
                 </div>
             </div>
 
             <!-- Actions globales et Devise -->
             <div class="flex items-center gap-2 sm:gap-3">
                 <!-- Sélecteur de devise -->
-                <div class="flex items-center bg-slate-100 rounded-xl px-2.5 py-1.5 border border-slate-200">
-                    <i class="fa-solid fa-coins text-slate-500 text-xs mr-1.5"></i>
-                    <select id="currencySelect" onchange="changeCurrency(this.value)" class="bg-transparent text-xs sm:text-sm font-medium text-slate-700 focus:outline-none cursor-pointer">
-                        <option value="FCFA">FCFA</option>
-                        <option value="€">EUR (€)</option>
-                        <option value="$">USD ($)</option>
+                <div class="flex items-center bg-slate-800 rounded-xl px-2.5 py-1.5 border border-slate-700">
+                    <i class="fa-solid fa-coins text-amber-400 text-xs mr-1.5"></i>
+                    <select id="currencySelect" onchange="changeCurrency(this.value)" class="bg-transparent text-xs sm:text-sm font-medium text-slate-200 focus:outline-none cursor-pointer">
+                        <option value="FCFA" class="bg-slate-800 text-white">FCFA</option>
+                        <option value="€" class="bg-slate-800 text-white">EUR (€)</option>
+                        <option value="$" class="bg-slate-800 text-white">USD ($)</option>
                     </select>
                 </div>
 
                 <!-- Bouton Exporter CSV -->
-                <button onclick="exportToCSV()" title="Exporter en CSV" class="flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition shadow-sm">
-                    <i class="fa-solid fa-file-csv text-emerald-600"></i>
+                <button onclick="exportToCSV()" title="Exporter le bilan de la séance en CSV" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition shadow-sm">
+                    <i class="fa-solid fa-file-csv text-emerald-400"></i>
                     <span class="hidden md:inline">Exporter CSV</span>
                 </button>
 
-                <!-- Bouton Ajouter un membre -->
-                <button onclick="openMemberModal()" class="flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition shadow-md shadow-primary-600/20">
-                    <i class="fa-solid fa-plus"></i>
-                    <span>Nouveau membre</span>
+                <!-- Bouton Ajouter un parapsychologue -->
+                <button onclick="openMemberModal()" class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition shadow-md shadow-indigo-600/30">
+                    <i class="fa-solid fa-user-plus"></i>
+                    <span class="hidden sm:inline">Ajouter un parapsychologue</span>
+                    <span class="sm:hidden">Ajouter</span>
                 </button>
             </div>
         </div>
@@ -77,20 +82,89 @@
     <!-- Contenu Principal -->
     <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
+        <!-- Section 0 : Gestion de la Séance (Date, Jour de la semaine, Navigation, Thème) -->
+        <section aria-label="Sélection de la séance" class="bg-gradient-to-r from-indigo-950 via-slate-900 to-indigo-950 text-white rounded-2xl p-5 sm:p-6 shadow-lg border border-indigo-800/60">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                
+                <!-- Affichage du Jour et de la Date de la séance -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center gap-2 text-amber-400 text-xs font-semibold uppercase tracking-wider">
+                        <i class="fa-solid fa-calendar-day"></i>
+                        <span>Feuille de présence avec moi</span>
+                        <span id="todayBadge" class="hidden ml-1 px-2 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-full text-[10px]">Aujourd'hui</span>
+                    </div>
+                    <h2 id="formattedSessionDate" class="text-xl sm:text-2xl font-bold text-white tracking-tight">
+                        Séance du ...
+                    </h2>
+                    <p class="text-xs sm:text-sm text-indigo-200/80">
+                        Sélectionnez une date pour pointer la présence des parapsychologues présents lors de cette séance.
+                    </p>
+                </div>
+
+                <!-- Contrôles de date et historique -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <!-- Bouton Jour Précédent -->
+                    <button onclick="shiftSessionDate(-1)" title="Jour précédent" class="p-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl border border-white/10 transition">
+                        <i class="fa-solid fa-chevron-left text-sm"></i>
+                    </button>
+
+                    <!-- Sélecteur de Date -->
+                    <div class="relative">
+                        <input type="date" id="sessionDateInput" onchange="changeSessionDate(this.value)" class="px-3.5 py-2 bg-white/10 hover:bg-white/15 text-white border border-white/20 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer [color-scheme:dark]">
+                    </div>
+
+                    <!-- Bouton Jour Suivant -->
+                    <button onclick="shiftSessionDate(1)" title="Jour suivant" class="p-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl border border-white/10 transition">
+                        <i class="fa-solid fa-chevron-right text-sm"></i>
+                    </button>
+
+                    <!-- Bouton Aujourd'hui -->
+                    <button onclick="goToToday()" class="px-3 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/30 rounded-xl text-xs sm:text-sm font-medium transition">
+                        Aujourd'hui
+                    </button>
+
+                    <!-- Bouton Historique des séances -->
+                    <button onclick="openHistoryModal()" class="flex items-center gap-2 px-3.5 py-2 bg-indigo-600/80 hover:bg-indigo-500 text-white border border-indigo-400/30 rounded-xl text-xs sm:text-sm font-medium transition">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                        <span>Historique (<span id="totalSessionsBadge">0</span>)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Note / Thème de la séance + Actions de pointage rapide -->
+            <div class="mt-5 pt-4 border-t border-white/10 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+                <div class="flex-grow flex items-center gap-2.5 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 focus-within:border-amber-400/60 focus-within:bg-white/10 transition">
+                    <i class="fa-solid fa-feather-pointed text-amber-400 text-sm"></i>
+                    <input type="text" id="sessionNoteInput" oninput="saveSessionNote(this.value)" placeholder="Thème ou observation de la séance du jour (ex: Travail sur la télépathie et radiesthésie)..." class="w-full bg-transparent text-xs sm:text-sm text-white placeholder-indigo-200/50 focus:outline-none">
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="markAllPresence(true)" class="flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 rounded-xl text-xs font-medium transition">
+                        <i class="fa-solid fa-check-double"></i>
+                        <span>Tous présents</span>
+                    </button>
+                    <button onclick="markAllPresence(false)" class="flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3 py-2 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 rounded-xl text-xs font-medium transition">
+                        <i class="fa-solid fa-xmark"></i>
+                        <span>Tous absents</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
         <!-- Section 1 : Tableau de bord / Statistiques en temps réel -->
         <section aria-label="Statistiques" class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
             
-            <!-- Carte 1 : Total des membres -->
+            <!-- Carte 1 : Total des parapsychologues -->
             <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex items-center justify-between transition hover:shadow-md">
                 <div>
-                    <p class="text-sm font-medium text-slate-500">Total des membres</p>
+                    <p class="text-sm font-medium text-slate-500">Parapsychologues inscrits</p>
                     <div class="mt-2 flex items-baseline gap-2">
                         <span id="statTotalMembers" class="text-3xl font-bold text-slate-900">0</span>
-                        <span class="text-xs font-medium text-slate-400">inscrits</span>
+                        <span class="text-xs font-medium text-slate-400">membres du cercle</span>
                     </div>
-                    <p class="mt-2 text-xs text-slate-500 flex items-center gap-1">
-                        <i class="fa-solid fa-circle-info text-primary-500"></i>
-                        <span>Effectif global enregistré</span>
+                    <p class="mt-2 text-xs text-slate-500 flex items-center gap-1.5">
+                        <i class="fa-solid fa-calendar-check text-indigo-500"></i>
+                        <span id="statRecordedSessions">0 séance(s) enregistrée(s)</span>
                     </p>
                 </div>
                 <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl shrink-0">
@@ -98,13 +172,13 @@
                 </div>
             </div>
 
-            <!-- Carte 2 : Membres Présents -->
+            <!-- Carte 2 : Présents à la séance sélectionnée -->
             <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between transition hover:shadow-md">
                 <div class="flex items-start justify-between">
                     <div>
-                        <p class="text-sm font-medium text-slate-500">Membres présents</p>
+                        <p class="text-sm font-medium text-slate-500">Présents à cette séance</p>
                         <div class="mt-2 flex items-baseline gap-2.5">
-                            <span id="statPresentCount" class="text-3xl font-bold text-emerald-600">0</span>
+                            <span id="statPresentCount" class="text-3xl font-bold text-emerald-600">0 / 0</span>
                             <span id="statPresentPercent" class="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
                                 0%
                             </span>
@@ -122,7 +196,7 @@
                 </div>
             </div>
 
-            <!-- Carte 3 : Contributions -->
+            <!-- Carte 3 : Contributions financières -->
             <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between transition hover:shadow-md">
                 <div class="flex items-start justify-between">
                     <div>
@@ -137,13 +211,13 @@
                 </div>
                 <div class="mt-3 flex items-center justify-between text-xs text-slate-500">
                     <span>Contributeurs : <strong id="statContributorsCount" class="text-slate-700">0 / 0</strong></span>
-                    <span id="statExpectedAmount" class="text-slate-400">Objectif : 0</span>
+                    <span id="statExpectedAmount" class="text-slate-400">Attendu : 0</span>
                 </div>
             </div>
 
         </section>
 
-        <!-- Section 2 : Barre d'outils (Recherche, Filtres, Actions de séance) -->
+        <!-- Section 2 : Barre d'outils (Recherche, Filtres, Actions de réinitialisation) -->
         <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 
@@ -152,14 +226,14 @@
                     <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
                         <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm"></i>
                     </div>
-                    <input type="text" id="searchInput" oninput="handleSearch(this.value)" placeholder="Rechercher par nom, rôle ou téléphone..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500 transition">
+                    <input type="text" id="searchInput" oninput="handleSearch(this.value)" placeholder="Rechercher un parapsychologue, une spécialité..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition">
                 </div>
 
-                <!-- Boutons d'actions de séance -->
+                <!-- Boutons d'actions -->
                 <div class="flex flex-wrap items-center gap-2">
-                    <button onclick="askResetAttendance()" class="flex items-center gap-2 px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 rounded-xl text-xs sm:text-sm font-medium transition">
-                        <i class="fa-solid fa-rotate-left"></i>
-                        <span>Réinitialiser les présences</span>
+                    <button onclick="askResetSampleData()" class="flex items-center gap-2 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium transition">
+                        <i class="fa-solid fa-rotate"></i>
+                        <span>Réinitialiser les exemples</span>
                     </button>
                     <button onclick="askClearAll()" class="flex items-center gap-2 px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 rounded-xl text-xs sm:text-sm font-medium transition">
                         <i class="fa-solid fa-trash-can"></i>
@@ -174,21 +248,21 @@
                     Tous (<span id="count-all">0</span>)
                 </button>
                 <button onclick="setFilter('present')" data-filter="present" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200">
-                    Présents (<span id="count-present">0</span>)
+                    Présents à cette séance (<span id="count-present">0</span>)
                 </button>
                 <button onclick="setFilter('absent')" data-filter="absent" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200">
-                    Absents (<span id="count-absent">0</span>)
+                    Absents à cette séance (<span id="count-absent">0</span>)
                 </button>
                 <button onclick="setFilter('contributed')" data-filter="contributed" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200">
-                    Contributeurs (<span id="count-contributed">0</span>)
+                    Ont contribué (<span id="count-contributed">0</span>)
                 </button>
                 <button onclick="setFilter('pending')" data-filter="pending" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200">
-                    Non-contributeurs (<span id="count-pending">0</span>)
+                    Non contribués (<span id="count-pending">0</span>)
                 </button>
             </div>
         </section>
 
-        <!-- Section 3 : Liste des membres -->
+        <!-- Section 3 : Liste des parapsychologues -->
         <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
             
             <!-- Vue Tableau (Desktop & Tablette) -->
@@ -196,11 +270,11 @@
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                            <th class="py-3.5 px-6">Membre & Rôle</th>
-                            <th class="py-3.5 px-4">Contact</th>
-                            <th class="py-3.5 px-4 text-center">Présence</th>
+                            <th class="py-3.5 px-6">Parapsychologue & Spécialité</th>
+                            <th class="py-3.5 px-4 text-center">Assiduité globale</th>
+                            <th class="py-3.5 px-4 text-center">Présence (<span id="tableDateHeader">Séance</span>)</th>
                             <th class="py-3.5 px-4 text-right">Cotisation</th>
-                            <th class="py-3.5 px-4 text-center">Statut Contribution</th>
+                            <th class="py-3.5 px-4 text-center">Contribution</th>
                             <th class="py-3.5 px-6 text-right">Actions</th>
                         </tr>
                     </thead>
@@ -217,14 +291,14 @@
 
             <!-- État vide -->
             <div id="emptyState" class="hidden py-12 px-4 text-center">
-                <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl">
-                    <i class="fa-solid fa-users-slash"></i>
+                <div class="w-16 h-16 bg-indigo-50 text-indigo-400 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl">
+                    <i class="fa-solid fa-eye-slash"></i>
                 </div>
-                <h3 class="text-base font-semibold text-slate-800">Aucun membre trouvé</h3>
-                <p class="text-sm text-slate-500 mt-1 max-w-sm mx-auto">Modifiez vos critères de recherche/filtre ou ajoutez un nouveau membre à votre liste.</p>
+                <h3 class="text-base font-semibold text-slate-800">Aucun parapsychologue trouvé</h3>
+                <p class="text-sm text-slate-500 mt-1 max-w-sm mx-auto">Modifiez vos critères de recherche/filtre ou inscrivez un nouveau parapsychologue pour vos séances.</p>
                 <div class="mt-5 flex justify-center gap-3">
-                    <button onclick="openMemberModal()" class="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-xl text-sm font-medium transition">
-                        <i class="fa-solid fa-plus"></i> Ajouter un membre
+                    <button onclick="openMemberModal()" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-medium transition">
+                        <i class="fa-solid fa-plus"></i> Ajouter un parapsychologue
                     </button>
                     <button onclick="loadSampleData()" id="restoreSampleBtn" class="hidden inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-xl text-sm font-medium transition">
                         <i class="fa-solid fa-wand-magic-sparkles"></i> Charger des exemples
@@ -238,22 +312,23 @@
     <!-- Pied de page -->
     <footer class="bg-white border-t border-slate-200 py-4 mt-8">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2">
-            <p>AssociaGest &copy; 2026 — Sauvegarde automatique locale activée.</p>
+            <p>ParapsyGest &copy; 2026 — Suivi des séances de parapsychologie & cotisations.</p>
             <p id="lastSavedText">Dernière sauvegarde : à l'instant</p>
         </div>
     </footer>
 
-    <!-- MODALE : Ajouter / Modifier un membre -->
+    <!-- MODALE 1 : Ajouter / Modifier un parapsychologue -->
     <div id="memberModal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
         <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
-            <!-- Arrière-plan flouté -->
-            <div onclick="closeMemberModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"></div>
+            <div onclick="closeMemberModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"></div>
 
-            <!-- Contenu Modale -->
             <div class="relative inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg w-full border border-slate-200">
-                <div class="bg-white px-6 py-5 border-b border-slate-100 flex items-center justify-between">
-                    <h3 id="modalTitle" class="text-lg font-bold text-slate-900">Ajouter un membre</h3>
-                    <button onclick="closeMemberModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg transition">
+                <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <i class="fa-solid fa-sparkles text-amber-400"></i>
+                        <h3 id="modalTitle" class="text-base sm:text-lg font-bold">Ajouter un parapsychologue</h3>
+                    </div>
+                    <button onclick="closeMemberModal()" class="text-slate-400 hover:text-white p-1 rounded-lg transition">
                         <i class="fa-solid fa-xmark text-lg"></i>
                     </button>
                 </div>
@@ -262,35 +337,44 @@
                     <input type="hidden" id="memberId">
                     
                     <div>
-                        <label for="memberName" class="block text-sm font-medium text-slate-700 mb-1">Nom complet <span class="text-rose-500">*</span></label>
-                        <input type="text" id="memberName" required placeholder="Ex: Jean-Baptiste Nkounkou" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500">
+                        <label for="memberName" class="block text-sm font-medium text-slate-700 mb-1">Nom complet du parapsychologue <span class="text-rose-500">*</span></label>
+                        <input type="text" id="memberName" required placeholder="Ex: Maître Arnauld Mavoungou" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label for="memberRole" class="block text-sm font-medium text-slate-700 mb-1">Rôle / Poste</label>
-                            <input type="text" id="memberRole" placeholder="Ex: Trésorier, Membre..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500">
+                            <label for="memberRole" class="block text-sm font-medium text-slate-700 mb-1">Spécialité / Discipline</label>
+                            <input type="text" id="memberRole" list="specialtiesList" placeholder="Ex: Télépathie, Radiesthésie..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+                            <datalist id="specialtiesList">
+                                <option value="Télépathie">
+                                <option value="Radiesthésie">
+                                <option value="Voyance & Clairvoyance">
+                                <option value="Magnétisme">
+                                <option value="Médiumnité">
+                                <option value="Psychokinèse">
+                                <option value="Astrologie & Tarologie">
+                            </datalist>
                         </div>
                         <div>
                             <label for="memberPhone" class="block text-sm font-medium text-slate-700 mb-1">Téléphone / Contact</label>
-                            <input type="text" id="memberPhone" placeholder="Ex: +242 06 600 00 00" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500">
+                            <input type="text" id="memberPhone" placeholder="Ex: +242 06 600 00 00" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
                         </div>
                     </div>
 
                     <div>
-                        <label for="memberAmount" class="block text-sm font-medium text-slate-700 mb-1">Montant de contribution (<span id="modalCurrencyLabel">FCFA</span>)</label>
-                        <input type="number" id="memberAmount" min="0" step="any" placeholder="Ex: 5000" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500">
+                        <label for="memberAmount" class="block text-sm font-medium text-slate-700 mb-1">Cotisation attendue (<span id="modalCurrencyLabel">FCFA</span>)</label>
+                        <input type="number" id="memberAmount" min="0" step="any" placeholder="Ex: 10000" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
                     </div>
 
                     <!-- Cases à cocher initiales -->
-                    <div class="grid grid-cols-2 gap-3 pt-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                         <label class="flex items-center gap-2.5 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition">
                             <input type="checkbox" id="memberPresent" class="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500">
-                            <span class="text-sm font-medium text-slate-700">Est présent</span>
+                            <span class="text-xs sm:text-sm font-medium text-slate-700">Présent à la séance du jour</span>
                         </label>
                         <label class="flex items-center gap-2.5 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition">
                             <input type="checkbox" id="memberContributed" class="w-4 h-4 text-amber-600 rounded border-slate-300 focus:ring-amber-500">
-                            <span class="text-sm font-medium text-slate-700">A contribué</span>
+                            <span class="text-xs sm:text-sm font-medium text-slate-700">A versé sa contribution</span>
                         </label>
                     </div>
 
@@ -298,7 +382,7 @@
                         <button type="button" onclick="closeMemberModal()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition">
                             Annuler
                         </button>
-                        <button type="submit" class="px-5 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl text-sm font-medium transition shadow-md shadow-primary-600/20">
+                        <button type="submit" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition shadow-md shadow-indigo-600/20">
                             Enregistrer
                         </button>
                     </div>
@@ -307,14 +391,43 @@
         </div>
     </div>
 
-    <!-- MODALE DE CONFIRMATION PERSONNALISÉE (Remplace confirm()) -->
+    <!-- MODALE 2 : Historique des Séances -->
+    <div id="historyModal" class="fixed inset-0 z-50 hidden overflow-y-auto" role="dialog" aria-modal="true">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
+            <div onclick="closeHistoryModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"></div>
+
+            <div class="relative inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl w-full border border-slate-200">
+                <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <i class="fa-solid fa-clock-rotate-left text-amber-400"></i>
+                        <h3 class="text-base sm:text-lg font-bold">Historique des séances enregistrées</h3>
+                    </div>
+                    <button onclick="closeHistoryModal()" class="text-slate-400 hover:text-white p-1 rounded-lg transition">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+
+                <div class="p-6 max-h-[65vh] overflow-y-auto space-y-3" id="historyListContainer">
+                    <!-- Généré dynamiquement -->
+                </div>
+
+                <div class="bg-slate-50 px-6 py-3.5 border-t border-slate-200 flex justify-end">
+                    <button onclick="closeHistoryModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl text-sm font-medium transition">
+                        Fermer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE 3 : Confirmation personnalisée (Remplace confirm()) -->
     <div id="confirmModal" class="fixed inset-0 z-50 hidden overflow-y-auto" role="dialog" aria-modal="true">
         <div class="flex items-center justify-center min-h-screen px-4 text-center">
-            <div onclick="closeConfirmModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"></div>
+            <div onclick="closeConfirmModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"></div>
             <div class="relative inline-block bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:max-w-md w-full p-6 border border-slate-200">
                 <div class="flex items-start gap-4">
-                    <div id="confirmIconBg" class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 text-lg">
-                        <i id="confirmIcon" class="fa-solid fa-triangle-exclamation"></i>
+                    <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 text-lg">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
                     </div>
                     <div>
                         <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Confirmation</h3>
@@ -335,7 +448,7 @@
 
     <!-- NOTIFICATION TOAST -->
     <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
-        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-3 text-sm font-medium">
             <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
             <span id="toastMessage">Action effectuée</span>
         </div>
@@ -344,60 +457,127 @@
     <!-- SCRIPT JAVASCRIPT -->
     <script>
         // Clés de stockage local
-        const STORAGE_KEY = 'associagest_members_v1';
-        const CURRENCY_KEY = 'associagest_currency_v1';
+        const MEMBERS_STORAGE_KEY = 'parapsygest_members_v2';
+        const SESSIONS_STORAGE_KEY = 'parapsygest_sessions_v2';
+        const CURRENCY_STORAGE_KEY = 'parapsygest_currency_v2';
 
-        // Données d'exemple pré-remplies au premier lancement
+        // Date du jour au format YYYY-MM-DD (heure locale)
+        function getTodayISO() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Formatage complet en français : "Séance du Mercredi 2 décembre 2026"
+        function formatFrenchSessionDate(isoDateStr) {
+            if (!isoDateStr) return "Séance";
+            const [year, month, day] = isoDateStr.split('-').map(Number);
+            const dateObj = new Date(year, month - 1, day);
+            
+            const weekday = new Intl.DateTimeFormat('fr-FR', { weekday: 'long' }).format(dateObj);
+            const capitalizedWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1);
+            const fullDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(dateObj);
+            
+            return `Séance du ${capitalizedWeekday} ${fullDate}`;
+        }
+
+        // Format court pour l'en-tête de colonne : "Mer. 02/12"
+        function formatShortFrenchDate(isoDateStr) {
+            if (!isoDateStr) return "Séance";
+            const [year, month, day] = isoDateStr.split('-').map(Number);
+            const dateObj = new Date(year, month - 1, day);
+            const weekday = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' }).format(dateObj);
+            return `${weekday} ${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}`;
+        }
+
+        // Données d'exemple réalistes en français (Parapsychologues)
         const SAMPLE_MEMBERS = [
-            { id: '1', name: 'Aline Mavoungou', role: 'Présidente', phone: '+242 06 612 34 56', amount: 10000, isPresent: true, hasContributed: true },
-            { id: '2', name: 'Marc-Antoine Loemba', role: 'Trésorier', phone: '+242 05 534 78 90', amount: 10000, isPresent: true, hasContributed: true },
-            { id: '3', name: 'Chantal Ondongo', role: 'Secrétaire Générale', phone: '+242 06 890 12 34', amount: 5000, isPresent: true, hasContributed: false },
-            { id: '4', name: 'Patrick Moukoko', role: 'Membre actif', phone: '+242 04 411 22 33', amount: 5000, isPresent: false, hasContributed: true },
-            { id: '5', name: 'Sylvie Koumba', role: 'Chargée de communication', phone: '+242 06 998 87 76', amount: 5000, isPresent: false, hasContributed: false }
+            { id: 'p1', name: 'Aline Mavoungou', role: 'Télépathie & Clairvoyance', phone: '+242 06 612 34 56', amount: 10000, hasContributed: true },
+            { id: 'p2', name: 'Marc-Antoine Loemba', role: 'Radiesthésie & Pendule', phone: '+242 05 534 78 90', amount: 10000, hasContributed: true },
+            { id: 'p3', name: 'Chantal Ondongo', role: 'Médiumnité', phone: '+242 06 890 12 34', amount: 10000, hasContributed: false },
+            { id: 'p4', name: 'Patrick Moukoko', role: 'Magnétisme & Énergétique', phone: '+242 04 411 22 33', amount: 5000, hasContributed: true },
+            { id: 'p5', name: 'Sylvie Koumba', role: 'Voyance & Tarologie', phone: '+242 06 998 87 76', amount: 5000, hasContributed: false }
         ];
 
         // État global de l'application
         let members = [];
+        // Structure de sessions : { "2026-12-02": { note: "...", presentIds: ["p1", "p2"] } }
+        let sessions = {};
+        let currentSessionDate = getTodayISO();
         let currentCurrency = 'FCFA';
         let currentFilter = 'all';
         let searchQuery = '';
         let pendingConfirmCallback = null;
 
-        // Initialisation au chargement de la page
+        // Initialisation au chargement
         document.addEventListener('DOMContentLoaded', () => {
             initApp();
         });
 
         function initApp() {
             try {
-                // Charger la devise sauvegardée
-                const savedCurrency = localStorage.getItem(CURRENCY_KEY);
+                // Charger la devise
+                const savedCurrency = localStorage.getItem(CURRENCY_STORAGE_KEY);
                 if (savedCurrency) {
                     currentCurrency = savedCurrency;
                     document.getElementById('currencySelect').value = currentCurrency;
                 }
 
-                // Charger les membres sauvegardés ou initialiser avec les exemples
-                const savedData = localStorage.getItem(STORAGE_KEY);
-                if (savedData !== null) {
-                    members = JSON.parse(savedData);
+                // Charger les parapsychologues et séances
+                const savedMembers = localStorage.getItem(MEMBERS_STORAGE_KEY);
+                const savedSessions = localStorage.getItem(SESSIONS_STORAGE_KEY);
+
+                if (savedMembers !== null) {
+                    members = JSON.parse(savedMembers);
+                    sessions = savedSessions ? JSON.parse(savedSessions) : {};
                 } else {
-                    members = [...SAMPLE_MEMBERS];
-                    saveToStorage();
+                    loadSampleData(false);
                 }
+
+                // Initialiser la date sur aujourd'hui
+                currentSessionDate = getTodayISO();
+                document.getElementById('sessionDateInput').value = currentSessionDate;
 
                 renderApp();
             } catch (error) {
                 console.error("Erreur d'initialisation :", error);
-                members = [...SAMPLE_MEMBERS];
+                loadSampleData(false);
                 renderApp();
+            }
+        }
+
+        // Charger les données d'exemple avec une séance du jour et une séance passée
+        function loadSampleData(notify = true) {
+            const today = getTodayISO();
+            const yesterdayDate = new Date();
+            yesterdayDate.setDate(yesterdayDate.getDate() - 3);
+            const pastISO = `${yesterdayDate.getFullYear()}-${String(yesterdayDate.getMonth() + 1).padStart(2, '0')}-${String(yesterdayDate.getDate()).padStart(2, '0')}`;
+
+            members = JSON.parse(JSON.stringify(SAMPLE_MEMBERS));
+            sessions = {
+                [today]: {
+                    note: "Séance d'harmonisation, exercices de télépathie et lecture radiesthésique",
+                    presentIds: ['p1', 'p2', 'p3']
+                },
+                [pastISO]: {
+                    note: "Séance préparatoire : études des perceptions extrasensorielles",
+                    presentIds: ['p1', 'p2', 'p4', 'p5']
+                }
+            };
+            saveToStorage();
+            if (notify) {
+                renderApp();
+                showToast("Données d'exemple chargées");
             }
         }
 
         // Sauvegarde dans localStorage
         function saveToStorage() {
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+                localStorage.setItem(MEMBERS_STORAGE_KEY, JSON.stringify(members));
+                localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(sessions));
                 const now = new Date();
                 const timeStr = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
                 document.getElementById('lastSavedText').textContent = `Dernière sauvegarde : ${timeStr}`;
@@ -406,15 +586,107 @@
             }
         }
 
+        // Récupérer ou initialiser l'objet de la séance pour la date sélectionnée
+        function getSessionData(dateStr) {
+            if (!sessions[dateStr]) {
+                return { note: '', presentIds: [] };
+            }
+            return sessions[dateStr];
+        }
+
+        // Vérifier si un parapsychologue est présent à la date sélectionnée
+        function isMemberPresentOnDate(memberId, dateStr = currentSessionDate) {
+            const session = sessions[dateStr];
+            return session && Array.isArray(session.presentIds) && session.presentIds.includes(memberId);
+        }
+
+        // Compter le nombre total de séances auxquelles un parapsychologue a participé
+        function getMemberTotalAttendances(memberId) {
+            let count = 0;
+            Object.values(sessions).forEach(session => {
+                if (Array.isArray(session.presentIds) && session.presentIds.includes(memberId)) {
+                    count++;
+                }
+            });
+            return count;
+        }
+
+        // Compter le nombre total de séances enregistrées (ayant au moins 1 présent ou une note)
+        function getRecordedSessionsCount() {
+            return Object.keys(sessions).filter(dateKey => {
+                const s = sessions[dateKey];
+                return (s.presentIds && s.presentIds.length > 0) || (s.note && s.note.trim() !== '');
+            }).length;
+        }
+
+        // Changer la date de séance
+        function changeSessionDate(newDate) {
+            if (!newDate) return;
+            currentSessionDate = newDate;
+            document.getElementById('sessionDateInput').value = currentSessionDate;
+            renderApp();
+        }
+
+        // Avancer ou reculer d'un jour
+        function shiftSessionDate(daysDelta) {
+            const [year, month, day] = currentSessionDate.split('-').map(Number);
+            const dateObj = new Date(year, month - 1, day);
+            dateObj.setDate(dateObj.getDate() + daysDelta);
+            
+            const nextISO = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
+            changeSessionDate(nextISO);
+        }
+
+        // Revenir à la date d'aujourd'hui
+        function goToToday() {
+            changeSessionDate(getTodayISO());
+            showToast("Affichage de la séance d'aujourd'hui");
+        }
+
+        // Sauvegarder la note / thème de la séance du jour
+        function saveSessionNote(noteValue) {
+            if (!sessions[currentSessionDate]) {
+                sessions[currentSessionDate] = { note: '', presentIds: [] };
+            }
+            sessions[currentSessionDate].note = noteValue;
+            
+            // Nettoyer si la séance est complètement vide
+            if (sessions[currentSessionDate].presentIds.length === 0 && noteValue.trim() === '') {
+                delete sessions[currentSessionDate];
+            }
+            saveToStorage();
+            updateStats();
+        }
+
+        // Marquer tous présents ou tous absents pour la séance sélectionnée
+        function markAllPresence(presentStatus) {
+            if (members.length === 0) return;
+            if (!sessions[currentSessionDate]) {
+                sessions[currentSessionDate] = { note: '', presentIds: [] };
+            }
+            if (presentStatus) {
+                sessions[currentSessionDate].presentIds = members.map(m => m.id);
+                showToast("Tous les parapsychologues sont marqués présents");
+            } else {
+                sessions[currentSessionDate].presentIds = [];
+                if (!sessions[currentSessionDate].note) {
+                    delete sessions[currentSessionDate];
+                }
+                showToast("Tous les parapsychologues sont marqués absents");
+            }
+            saveToStorage();
+            renderApp();
+        }
+
         // Changement de devise
         function changeCurrency(newCurrency) {
             currentCurrency = newCurrency;
-            localStorage.setItem(CURRENCY_KEY, currentCurrency);
+            localStorage.setItem(CURRENCY_STORAGE_KEY, currentCurrency);
             renderApp();
             showToast(`Devise changée en ${currentCurrency}`);
         }
 
-        // Formatage des montants selon la devise
+        // Formatage des montants
         function formatMoney(amount) {
             const num = Number(amount) || 0;
             if (currentCurrency === 'FCFA') {
@@ -426,7 +698,7 @@
             }
         }
 
-        // Générer les initiales pour l'avatar
+        // Initiales
         function getInitials(name) {
             return name
                 .split(' ')
@@ -436,8 +708,22 @@
                 .substring(0, 2);
         }
 
-        // Mise à jour complète de l'interface (Statistiques + Liste)
+        // Mise à jour complète de l'interface
         function renderApp() {
+            // Mise à jour de l'en-tête de séance
+            document.getElementById('formattedSessionDate').textContent = formatFrenchSessionDate(currentSessionDate);
+            document.getElementById('tableDateHeader').textContent = formatShortFrenchDate(currentSessionDate);
+            
+            const todayBadge = document.getElementById('todayBadge');
+            if (currentSessionDate === getTodayISO()) {
+                todayBadge.classList.remove('hidden');
+            } else {
+                todayBadge.classList.add('hidden');
+            }
+
+            const currentSession = getSessionData(currentSessionDate);
+            document.getElementById('sessionNoteInput').value = currentSession.note || '';
+
             updateStats();
             renderMembersList();
         }
@@ -445,7 +731,7 @@
         // Calcul et affichage des statistiques en temps réel
         function updateStats() {
             const total = members.length;
-            const presentCount = members.filter(m => m.isPresent).length;
+            const presentCount = members.filter(m => isMemberPresentOnDate(m.id, currentSessionDate)).length;
             const absentCount = total - presentCount;
             const presentPercent = total > 0 ? Math.round((presentCount / total) * 100) : 0;
 
@@ -455,18 +741,22 @@
 
             const totalCollected = contributors.reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
             const totalExpected = members.reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
+            const recordedSessions = getRecordedSessionsCount();
 
-            // Mise à jour des cartes KPI
+            // Cartes KPI
             document.getElementById('statTotalMembers').textContent = total;
-            document.getElementById('statPresentCount').textContent = presentCount;
+            document.getElementById('statRecordedSessions').textContent = `${recordedSessions} séance(s) enregistrée(s)`;
+            document.getElementById('totalSessionsBadge').textContent = recordedSessions;
+
+            document.getElementById('statPresentCount').textContent = `${presentCount} / ${total}`;
             document.getElementById('statPresentPercent').textContent = `${presentPercent}%`;
             document.getElementById('statPresentBar').style.width = `${presentPercent}%`;
 
             document.getElementById('statTotalAmount').textContent = formatMoney(totalCollected);
             document.getElementById('statContributorsCount').textContent = `${contributorsCount} / ${total}`;
-            document.getElementById('statExpectedAmount').textContent = `Prévu : ${formatMoney(totalExpected)}`;
+            document.getElementById('statExpectedAmount').textContent = `Attendu : ${formatMoney(totalExpected)}`;
 
-            // Mise à jour des compteurs dans les filtres
+            // Compteurs des filtres
             document.getElementById('count-all').textContent = total;
             document.getElementById('count-present').textContent = presentCount;
             document.getElementById('count-absent').textContent = absentCount;
@@ -474,15 +764,16 @@
             document.getElementById('count-pending').textContent = pendingCount;
         }
 
-        // Filtrage et affichage de la liste des membres
+        // Affichage de la liste des parapsychologues
         function renderMembersList() {
             const tableBody = document.getElementById('membersTableBody');
             const mobileList = document.getElementById('membersMobileList');
             const emptyState = document.getElementById('emptyState');
             const restoreSampleBtn = document.getElementById('restoreSampleBtn');
+            const totalRecordedSessions = getRecordedSessionsCount();
 
-            // Filtrage combiné (Recherche + Onglet actif)
             const filtered = members.filter(member => {
+                const isPresent = isMemberPresentOnDate(member.id, currentSessionDate);
                 const matchesSearch = 
                     member.name.toLowerCase().includes(searchQuery) ||
                     (member.role && member.role.toLowerCase().includes(searchQuery)) ||
@@ -490,14 +781,13 @@
 
                 if (!matchesSearch) return false;
 
-                if (currentFilter === 'present') return member.isPresent;
-                if (currentFilter === 'absent') return !member.isPresent;
+                if (currentFilter === 'present') return isPresent;
+                if (currentFilter === 'absent') return !isPresent;
                 if (currentFilter === 'contributed') return member.hasContributed;
                 if (currentFilter === 'pending') return !member.hasContributed;
                 return true;
             });
 
-            // Gestion de l'état vide
             if (filtered.length === 0) {
                 tableBody.innerHTML = '';
                 mobileList.innerHTML = '';
@@ -512,31 +802,42 @@
 
             emptyState.classList.add('hidden');
 
-            // Génération HTML pour Desktop (Tableau)
-            tableBody.innerHTML = filtered.map(member => `
+            // Vue Desktop (Tableau)
+            tableBody.innerHTML = filtered.map(member => {
+                const isPresent = isMemberPresentOnDate(member.id, currentSessionDate);
+                const totalAttendances = getMemberTotalAttendances(member.id);
+                const attendanceRate = totalRecordedSessions > 0 ? Math.round((totalAttendances / totalRecordedSessions) * 100) : 0;
+
+                return `
                 <tr class="hover:bg-slate-50/90 transition group">
                     <td class="py-4 px-6">
                         <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-full bg-primary-100 text-primary-700 font-bold text-xs flex items-center justify-center shrink-0">
+                            <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-800 font-bold text-xs flex items-center justify-center shrink-0 border border-indigo-200/70">
                                 ${getInitials(member.name)}
                             </div>
                             <div>
                                 <div class="font-semibold text-slate-900">${escapeHTML(member.name)}</div>
-                                <div class="text-xs text-slate-500">${escapeHTML(member.role || 'Membre')}</div>
+                                <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-0.5">
+                                    <span class="text-indigo-600 font-medium">${escapeHTML(member.role || 'Parapsychologue')}</span>
+                                    ${member.phone ? `<span>• <a href="tel:${escapeHTML(member.phone)}" class="hover:text-indigo-600">${escapeHTML(member.phone)}</a></span>` : ''}
+                                </div>
                             </div>
                         </div>
                     </td>
-                    <td class="py-4 px-4 text-slate-600 text-xs sm:text-sm">
-                        ${member.phone ? `<a href="tel:${escapeHTML(member.phone)}" class="hover:text-primary-600 flex items-center gap-1.5"><i class="fa-solid fa-phone text-slate-400 text-xs"></i>${escapeHTML(member.phone)}</a>` : '<span class="text-slate-400 italic">Non renseigné</span>'}
+                    <td class="py-4 px-4 text-center">
+                        <div class="inline-flex flex-col items-center">
+                            <span class="text-xs font-semibold text-slate-700">${totalAttendances} séance(s)</span>
+                            <span class="text-[11px] text-slate-400">${attendanceRate}% d'assiduité</span>
+                        </div>
                     </td>
                     <td class="py-4 px-4 text-center">
-                        <button onclick="togglePresence('${member.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                            member.isPresent 
+                        <button onclick="togglePresence('${member.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                            isPresent 
                             ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-200' 
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'
                         }">
-                            <i class="fa-solid ${member.isPresent ? 'fa-circle-check text-emerald-600' : 'fa-circle-xmark text-slate-400'}"></i>
-                            <span>${member.isPresent ? 'Présent' : 'Absent'}</span>
+                            <i class="fa-solid ${isPresent ? 'fa-circle-check text-emerald-600' : 'fa-circle-xmark text-slate-400'}"></i>
+                            <span>${isPresent ? 'Présent à la séance' : 'Absent'}</span>
                         </button>
                     </td>
                     <td class="py-4 px-4 text-right font-semibold text-slate-800">
@@ -554,7 +855,7 @@
                     </td>
                     <td class="py-4 px-6 text-right">
                         <div class="flex items-center justify-end gap-1.5">
-                            <button onclick="openMemberModal('${member.id}')" title="Modifier" class="p-2 text-slate-500 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition">
+                            <button onclick="openMemberModal('${member.id}')" title="Modifier" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
                                 <i class="fa-solid fa-pen-to-square"></i>
                             </button>
                             <button onclick="askDeleteMember('${member.id}')" title="Supprimer" class="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
@@ -563,23 +864,28 @@
                         </div>
                     </td>
                 </tr>
-            `).join('');
+            `}).join('');
 
-            // Génération HTML pour Mobile (Cartes)
-            mobileList.innerHTML = filtered.map(member => `
+            // Vue Mobile (Cartes)
+            mobileList.innerHTML = filtered.map(member => {
+                const isPresent = isMemberPresentOnDate(member.id, currentSessionDate);
+                const totalAttendances = getMemberTotalAttendances(member.id);
+
+                return `
                 <div class="p-4 space-y-3 bg-white">
                     <div class="flex items-start justify-between gap-3">
                         <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-full bg-primary-100 text-primary-700 font-bold text-xs flex items-center justify-center shrink-0">
+                            <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-800 font-bold text-xs flex items-center justify-center shrink-0">
                                 ${getInitials(member.name)}
                             </div>
                             <div>
                                 <h4 class="font-semibold text-slate-900 text-sm">${escapeHTML(member.name)}</h4>
-                                <p class="text-xs text-slate-500">${escapeHTML(member.role || 'Membre')} ${member.phone ? `• ${escapeHTML(member.phone)}` : ''}</p>
+                                <p class="text-xs text-indigo-600 font-medium">${escapeHTML(member.role || 'Parapsychologue')}</p>
+                                <p class="text-[11px] text-slate-400 mt-0.5">Total présences : ${totalAttendances} séance(s) ${member.phone ? `• ${escapeHTML(member.phone)}` : ''}</p>
                             </div>
                         </div>
                         <div class="flex items-center gap-1">
-                            <button onclick="openMemberModal('${member.id}')" class="p-2 text-slate-500 hover:text-primary-600 rounded-lg">
+                            <button onclick="openMemberModal('${member.id}')" class="p-2 text-slate-500 hover:text-indigo-600 rounded-lg">
                                 <i class="fa-solid fa-pen-to-square"></i>
                             </button>
                             <button onclick="askDeleteMember('${member.id}')" class="p-2 text-slate-500 hover:text-rose-600 rounded-lg">
@@ -590,12 +896,12 @@
 
                     <div class="flex items-center justify-between pt-2 border-t border-slate-100 gap-2">
                         <button onclick="togglePresence('${member.id}')" class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition ${
-                            member.isPresent 
+                            isPresent 
                             ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' 
                             : 'bg-slate-100 text-slate-600 border border-slate-200'
                         }">
-                            <i class="fa-solid ${member.isPresent ? 'fa-circle-check text-emerald-600' : 'fa-circle-xmark text-slate-400'}"></i>
-                            <span>${member.isPresent ? 'Présent' : 'Absent'}</span>
+                            <i class="fa-solid ${isPresent ? 'fa-circle-check text-emerald-600' : 'fa-circle-xmark text-slate-400'}"></i>
+                            <span>${isPresent ? 'Présent' : 'Absent'}</span>
                         </button>
 
                         <button onclick="toggleContribution('${member.id}')" class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition ${
@@ -608,20 +914,33 @@
                         </button>
                     </div>
                 </div>
-            `).join('');
+            `}).join('');
         }
 
-        // Basculer rapidement le statut de présence
+        // Basculer la présence d'un parapsychologue pour la date sélectionnée
         function togglePresence(id) {
-            const member = members.find(m => m.id === id);
-            if (member) {
-                member.isPresent = !member.isPresent;
-                saveToStorage();
-                renderApp();
+            if (!sessions[currentSessionDate]) {
+                sessions[currentSessionDate] = { note: '', presentIds: [] };
             }
+            const list = sessions[currentSessionDate].presentIds;
+            const index = list.indexOf(id);
+
+            if (index === -1) {
+                list.push(id);
+            } else {
+                list.splice(index, 1);
+            }
+
+            // Nettoyer si séance vide
+            if (list.length === 0 && (!sessions[currentSessionDate].note || sessions[currentSessionDate].note.trim() === '')) {
+                delete sessions[currentSessionDate];
+            }
+
+            saveToStorage();
+            renderApp();
         }
 
-        // Basculer rapidement le statut de contribution
+        // Basculer le statut de contribution
         function toggleContribution(id) {
             const member = members.find(m => m.id === id);
             if (member) {
@@ -649,7 +968,7 @@
             renderMembersList();
         }
 
-        // Gestion de la modale Ajout / Édition
+        // Modale Ajout / Édition de parapsychologue
         function openMemberModal(id = null) {
             const modal = document.getElementById('memberModal');
             const form = document.getElementById('memberForm');
@@ -661,19 +980,19 @@
             if (id) {
                 const member = members.find(m => m.id === id);
                 if (member) {
-                    title.textContent = 'Modifier le membre';
+                    title.textContent = 'Modifier le parapsychologue';
                     document.getElementById('memberId').value = member.id;
                     document.getElementById('memberName').value = member.name;
                     document.getElementById('memberRole').value = member.role || '';
                     document.getElementById('memberPhone').value = member.phone || '';
                     document.getElementById('memberAmount').value = member.amount || '';
-                    document.getElementById('memberPresent').checked = member.isPresent;
+                    document.getElementById('memberPresent').checked = isMemberPresentOnDate(member.id, currentSessionDate);
                     document.getElementById('memberContributed').checked = member.hasContributed;
                 }
             } else {
-                title.textContent = 'Ajouter un nouveau membre';
+                title.textContent = 'Ajouter un parapsychologue';
                 document.getElementById('memberId').value = '';
-                document.getElementById('memberPresent').checked = true; // Présent par défaut à l'ajout
+                document.getElementById('memberPresent').checked = true;
                 document.getElementById('memberContributed').checked = false;
             }
 
@@ -697,26 +1016,41 @@
 
             if (!name) return;
 
+            let targetId = id;
+
             if (id) {
-                // Mise à jour
                 const index = members.findIndex(m => m.id === id);
                 if (index !== -1) {
-                    members[index] = { ...members[index], name, role, phone, amount, isPresent, hasContributed };
-                    showToast("Membre mis à jour avec succès");
+                    members[index] = { ...members[index], name, role, phone, amount, hasContributed };
+                    showToast("Fiche du parapsychologue mise à jour");
                 }
             } else {
-                // Création
+                targetId = 'p_' + Date.now().toString();
                 const newMember = {
-                    id: Date.now().toString(),
+                    id: targetId,
                     name,
                     role,
                     phone,
                     amount,
-                    isPresent,
                     hasContributed
                 };
                 members.unshift(newMember);
-                showToast("Nouveau membre ajouté");
+                showToast("Parapsychologue ajouté au cercle");
+            }
+
+            // Mettre à jour sa présence pour la séance sélectionnée
+            if (!sessions[currentSessionDate]) {
+                sessions[currentSessionDate] = { note: '', presentIds: [] };
+            }
+            const presentList = sessions[currentSessionDate].presentIds;
+            const pIdx = presentList.indexOf(targetId);
+            if (isPresent && pIdx === -1) {
+                presentList.push(targetId);
+            } else if (!isPresent && pIdx !== -1) {
+                presentList.splice(pIdx, 1);
+            }
+            if (presentList.length === 0 && !sessions[currentSessionDate].note) {
+                delete sessions[currentSessionDate];
             }
 
             saveToStorage();
@@ -724,7 +1058,64 @@
             closeMemberModal();
         }
 
-        // Gestion des confirmations personnalisées (sans confirm() natif)
+        // Modale Historique des Séances
+        function openHistoryModal() {
+            const container = document.getElementById('historyListContainer');
+            const dateKeys = Object.keys(sessions)
+                .filter(k => (sessions[k].presentIds && sessions[k].presentIds.length > 0) || (sessions[k].note && sessions[k].note.trim() !== ''))
+                .sort((a, b) => b.localeCompare(a)); // Du plus récent au plus ancien
+
+            if (dateKeys.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-slate-500">
+                        <i class="fa-solid fa-calendar-xmark text-3xl text-slate-300 mb-2"></i>
+                        <p class="text-sm font-medium">Aucune séance enregistrée pour le moment.</p>
+                        <p class="text-xs mt-1">Pointez des présences sur une date pour créer automatiquement une séance dans l'historique.</p>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = dateKeys.map(dateKey => {
+                    const sess = sessions[dateKey];
+                    const validPresentIds = (sess.presentIds || []).filter(pid => members.some(m => m.id === pid));
+                    const isSelected = dateKey === currentSessionDate;
+                    const presentNames = validPresentIds
+                        .map(pid => members.find(m => m.id === pid)?.name)
+                        .filter(Boolean);
+
+                    return `
+                        <div class="p-4 rounded-xl border ${isSelected ? 'border-indigo-500 bg-indigo-50/40' : 'border-slate-200 bg-white hover:bg-slate-50'} transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="space-y-1">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-slate-900 text-sm">${formatFrenchSessionDate(dateKey)}</span>
+                                    ${isSelected ? '<span class="px-2 py-0.5 text-[10px] font-semibold bg-indigo-600 text-white rounded-full">Affichée</span>' : ''}
+                                </div>
+                                ${sess.note ? `<p class="text-xs text-slate-600 italic">"${escapeHTML(sess.note)}"</p>` : ''}
+                                <p class="text-xs text-emerald-700 font-medium">
+                                    <i class="fa-solid fa-user-check mr-1"></i>
+                                    ${validPresentIds.length} présent(s)${presentNames.length > 0 ? ' : ' + escapeHTML(presentNames.join(', ')) : ''}
+                                </p>
+                            </div>
+                            <button onclick="selectDateFromHistory('${dateKey}')" class="shrink-0 px-3.5 py-2 bg-slate-900 hover:bg-indigo-600 text-white rounded-xl text-xs font-medium transition">
+                                Ouvrir cette séance
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            document.getElementById('historyModal').classList.remove('hidden');
+        }
+
+        function closeHistoryModal() {
+            document.getElementById('historyModal').classList.add('hidden');
+        }
+
+        function selectDateFromHistory(dateKey) {
+            closeHistoryModal();
+            changeSessionDate(dateKey);
+        }
+
+        // Confirmations personnalisées
         function openConfirmModal(title, message, btnColorClass, callback) {
             document.getElementById('confirmTitle').textContent = title;
             document.getElementById('confirmMessage').textContent = message;
@@ -750,29 +1141,32 @@
             const member = members.find(m => m.id === id);
             if (!member) return;
             openConfirmModal(
-                "Supprimer le membre",
-                `Voulez-vous vraiment supprimer "${member.name}" de la liste ?`,
+                "Supprimer le parapsychologue",
+                `Voulez-vous vraiment retirer "${member.name}" de la liste et de l'historique ?`,
                 "bg-rose-600 hover:bg-rose-700",
                 () => {
                     members = members.filter(m => m.id !== id);
+                    // Retirer aussi son ID de toutes les séances enregistrées
+                    Object.keys(sessions).forEach(dateKey => {
+                        if (sessions[dateKey].presentIds) {
+                            sessions[dateKey].presentIds = sessions[dateKey].presentIds.filter(pid => pid !== id);
+                        }
+                    });
                     saveToStorage();
                     renderApp();
-                    showToast("Membre supprimé");
+                    showToast("Parapsychologue supprimé");
                 }
             );
         }
 
-        function askResetAttendance() {
-            if (members.length === 0) return;
+        function askResetSampleData() {
             openConfirmModal(
-                "Nouvelle séance / réunion",
-                "Tous les membres seront marqués comme « Absents » pour démarrer le pointage d'une nouvelle réunion. Les contributions sont conservées.",
-                "bg-amber-600 hover:bg-amber-700",
+                "Réinitialiser avec les exemples",
+                "Cette action remplacera les données actuelles par la liste d'exemple des parapsychologues et deux séances types.",
+                "bg-indigo-600 hover:bg-indigo-700",
                 () => {
-                    members.forEach(m => m.isPresent = false);
-                    saveToStorage();
-                    renderApp();
-                    showToast("Présences réinitialisées pour la nouvelle séance");
+                    loadSampleData(true);
+                    goToToday();
                 }
             );
         }
@@ -781,59 +1175,73 @@
             if (members.length === 0) return;
             openConfirmModal(
                 "Vider toute la liste",
-                "Attention : cette action supprimera définitivement tous les membres enregistrés.",
+                "Attention : tous les parapsychologues et l'historique des séances seront définitivement supprimés.",
                 "bg-rose-600 hover:bg-rose-700",
                 () => {
                     members = [];
+                    sessions = {};
                     saveToStorage();
                     renderApp();
-                    showToast("La liste a été vidée");
+                    showToast("Toutes les données ont été effacées");
                 }
             );
         }
 
-        function loadSampleData() {
-            members = [...SAMPLE_MEMBERS];
-            saveToStorage();
-            renderApp();
-            showToast("Données d'exemple chargées");
-        }
-
-        // Exportation des données en fichier CSV
+        // Exportation CSV incluant la date, le jour, la présence du jour et le total des séances
         function exportToCSV() {
             if (members.length === 0) {
                 showToast("Aucune donnée à exporter", "error");
                 return;
             }
 
-            const headers = ["Nom complet", "Rôle/Poste", "Téléphone", "Présence", `Montant (${currentCurrency})`, "Statut Contribution"];
-            const rows = members.map(m => [
-                `"${(m.name || '').replace(/"/g, '""')}"`,
-                `"${(m.role || '').replace(/"/g, '""')}"`,
-                `"${(m.phone || '').replace(/"/g, '""')}"`,
-                m.isPresent ? "Présent" : "Absent",
-                m.amount || 0,
-                m.hasContributed ? "A contribué" : "En attente"
-            ]);
+            const sessionLabel = formatFrenchSessionDate(currentSessionDate);
+            const sessionNote = getSessionData(currentSessionDate).note || "Aucune note";
+            const totalRecordedSessions = getRecordedSessionsCount();
 
-            // Ajout du BOM UTF-8 (\uFEFF) pour une ouverture parfaite dans Excel avec les accents français
+            const headers = [
+                "Séance (Date & Jour)",
+                "Thème / Observation séance",
+                "Nom du parapsychologue",
+                "Spécialité",
+                "Téléphone",
+                "Présence à cette séance",
+                "Total séances suivies",
+                `Montant cotisation (${currentCurrency})`,
+                "Statut contribution"
+            ];
+
+            const rows = members.map(m => {
+                const isPresent = isMemberPresentOnDate(m.id, currentSessionDate);
+                const totalAttendances = getMemberTotalAttendances(m.id);
+                return [
+                    `"${sessionLabel}"`,
+                    `"${sessionNote.replace(/"/g, '""')}"`,
+                    `"${(m.name || '').replace(/"/g, '""')}"`,
+                    `"${(m.role || '').replace(/"/g, '""')}"`,
+                    `"${(m.phone || '').replace(/"/g, '""')}"`,
+                    isPresent ? "Présent avec moi" : "Absent",
+                    `"${totalAttendances} / ${totalRecordedSessions}"`,
+                    m.amount || 0,
+                    m.hasContributed ? "A contribué" : "En attente"
+                ];
+            });
+
             const csvContent = "\uFEFF" + [headers.join(";"), ...rows.map(e => e.join(";"))].join("\n");
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             
             const link = document.createElement("a");
-            const dateStr = new Date().toISOString().slice(0, 10);
             link.setAttribute("href", url);
-            link.setAttribute("download", `membres_contributions_${dateStr}.csv`);
+            link.setAttribute("download", `seance_parapsychologues_${currentSessionDate}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
             URL.revokeObjectURL(url);
 
-            showToast("Fichier CSV téléchargé");
+            showToast("Bilan CSV de la séance téléchargé");
         }
 
-        // Affichage des notifications Toast
+        // Notifications Toast
         let toastTimeout;
         function showToast(message, type = 'success') {
             const toast = document.getElementById('toast');
@@ -852,7 +1260,7 @@
             }, 3000);
         }
 
-        // Sécurité XSS basique pour l'affichage HTML
+        // Sécurité XSS
         function escapeHTML(str) {
             if (!str) return '';
             return str.replace(/[&<>'"]/g, tag => ({
