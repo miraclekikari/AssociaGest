@@ -555,17 +555,43 @@
             }
         };
 
-        // Si un profil Supabase est chargé, on combine avec le sélecteur local
+        const SUPABASE_TO_UI_ROLE = {
+            admin: 'Admin',
+            president: 'Président',
+            vice_president: 'Vice-président',
+            secretaire: 'Secrétaire',
+            tresorier: 'Trésorier'
+        };
+
         let authSessionContext = null;
         let supabaseClientRef = null;
         let isSyncing = false;
+
+        function applyAuthenticatedRoleLock() {
+            const roleSel = document.getElementById('roleSelect');
+            if (!roleSel) return;
+
+            if (authSessionContext && authSessionContext.profile) {
+                const mappedRole = SUPABASE_TO_UI_ROLE[String(authSessionContext.profile.role || '').toLowerCase()];
+                if (mappedRole) {
+                    state.role = mappedRole;
+                    saveState();
+                }
+                roleSel.value = state.role;
+                roleSel.disabled = true;
+                roleSel.title = `Rôle verrouillé par votre profil : ${authSessionContext.roleLabel}`;
+                roleSel.classList.add('opacity-75', 'cursor-not-allowed');
+            } else {
+                roleSel.disabled = false;
+                roleSel.classList.remove('opacity-75', 'cursor-not-allowed');
+            }
+        }
 
         function getActivePermissions() {
             const uiPerms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
             if (!authSessionContext || !authSessionContext.permissions) {
                 return uiPerms;
             }
-            // Les droits effectifs d'écriture respectent le profil Supabase authentifié
             return {
                 label: uiPerms.label,
                 canManageMembers: uiPerms.canManageMembers && Boolean(authSessionContext.permissions.canEditMembersAndSessions),
@@ -763,7 +789,6 @@
             }
         }
 
-        // Pousse les opérations en attente vers Supabase puis tire les données fraîches
         async function flushSyncQueue() {
             if (!supabaseClientRef || !navigator.onLine || isSyncing) return;
             if (!syncQueue.length) return;
@@ -869,7 +894,6 @@
                 throw mErr || sErr || aErr || moErr || seErr || scErr || stErr;
             }
 
-            // N'écraser les données locales que si la base Supabase contient déjà des données
             const hasRemoteData =
                 (membersData && membersData.length > 0) ||
                 (sessionsData && sessionsData.length > 0) ||
@@ -1122,6 +1146,11 @@
         }
 
         function changeRole(newRole) {
+            if (authSessionContext && authSessionContext.profile) {
+                applyAuthenticatedRoleLock();
+                showToast('Le rôle est défini par votre compte authentifié.', true);
+                return;
+            }
             state.role = newRole;
             saveState();
             addActivity(`Rôle actif défini sur ${newRole}.`);
@@ -2122,6 +2151,7 @@
 
             const roleSel = document.getElementById('roleSelect');
             if (roleSel) roleSel.value = state.role;
+            applyAuthenticatedRoleLock();
 
             const perms = getActivePermissions();
             const permsText = document.getElementById('rolePermissionsText');
@@ -2175,14 +2205,12 @@
             renderSyncIndicator();
         });
 
-        // Enregistrement du Service Worker pour installation PWA (PC & téléphone)
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('./sw.js').catch(() => {});
             });
         }
 
-        // Rendu local immédiat + garde auth unique + synchronisation Supabase
         document.addEventListener('DOMContentLoaded', async () => {
             renderAll();
             const loader = document.getElementById('authGuardLoader');
@@ -2198,6 +2226,8 @@
                 if (!authData) return;
 
                 authSessionContext = authData;
+                applyAuthenticatedRoleLock();
+
                 const badge = document.getElementById('connectedUserBadge');
                 if (badge) {
                     const displayName = authData.profile.full_name || authData.user.email || 'Compte';
