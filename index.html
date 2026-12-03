@@ -121,9 +121,7 @@
       </button>
     </nav>
 
-    <!-- ===================================================================== -->
-    <!-- SECTION 1 : LISTE DES MEMBRES (AFFICHÉE EN PREMIER PAR DÉFAUT)      -->
-    <!-- ===================================================================== -->
+    <!-- SECTION 1 : LISTE DES MEMBRES -->
     <section id="section-members" class="space-y-5">
       <div class="card-surface border rounded-2xl p-5 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -147,7 +145,6 @@
           </div>
         </div>
 
-        <!-- Formulaire d'ajout / édition de membre -->
         <form id="member-form" class="hidden subtle-surface border rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <input type="hidden" id="member-edit-id" />
           <div>
@@ -188,7 +185,6 @@
           </div>
         </form>
 
-        <!-- Filtres rapides -->
         <div class="flex flex-wrap items-center gap-3">
           <input id="member-search" type="text" placeholder="Rechercher un membre..."
             class="px-3.5 py-2 rounded-xl subtle-surface border text-sm w-full sm:w-64 focus:outline-none focus:border-emerald-500" />
@@ -206,7 +202,6 @@
           </select>
         </div>
 
-        <!-- Tableau des membres -->
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm">
             <thead>
@@ -227,9 +222,7 @@
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- SECTION 2 : PRÉSENCES & SÉANCES                                     -->
-    <!-- ===================================================================== -->
+    <!-- SECTION 2 : PRÉSENCES & SÉANCES -->
     <section id="section-sessions" class="hidden space-y-5">
       <div class="card-surface border rounded-2xl p-5 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -249,7 +242,6 @@
           </div>
         </div>
 
-        <!-- Sélection de date et création/mise à jour de séance -->
         <form id="session-form" class="subtle-surface border rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
             <label class="block text-xs font-medium muted-text mb-1">Date de la séance</label>
@@ -274,7 +266,6 @@
           </div>
         </form>
 
-        <!-- Pointage des présences pour la séance active -->
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm">
             <thead>
@@ -289,7 +280,6 @@
           </table>
         </div>
 
-        <!-- Historique des séances enregistrées -->
         <div class="pt-2 space-y-2">
           <h3 class="text-sm font-bold">Historique des séances</h3>
           <div id="sessions-history-list" class="flex flex-wrap gap-2"></div>
@@ -297,9 +287,7 @@
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- SECTION 3 : CONTRIBUTIONS MENSUELLES                                  -->
-    <!-- ===================================================================== -->
+    <!-- SECTION 3 : CONTRIBUTIONS MENSUELLES -->
     <section id="section-monthly" class="hidden space-y-5">
       <div class="card-surface border rounded-2xl p-5 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -359,9 +347,7 @@
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- SECTION 4 : CONTRIBUTIONS SPÉCIALES                                   -->
-    <!-- ===================================================================== -->
+    <!-- SECTION 4 : CONTRIBUTIONS SPÉCIALES -->
     <section id="section-special" class="hidden space-y-5">
       <div class="card-surface border rounded-2xl p-5 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -381,7 +367,6 @@
           </div>
         </div>
 
-        <!-- Création d'un événement spécial -->
         <form id="special-event-form" class="subtle-surface border rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div>
             <label class="block text-xs font-medium muted-text mb-1">Titre de l'événement</label>
@@ -413,7 +398,6 @@
           </div>
         </form>
 
-        <!-- Liste des événements spéciaux -->
         <div id="special-events-container" class="space-y-4"></div>
       </div>
     </section>
@@ -471,7 +455,21 @@
         minimumFractionDigits: cfg.decimals,
         maximumFractionDigits: cfg.decimals,
       });
-      return currency === "FCFA" ? `${formatted} FCFA` : `${formatted} ${cfg.symbol}`; }  function getDayNameFromDate(dateStr) { const [y, m, d] = dateStr.split("-").map(Number); const dt = new Date(Date.UTC(y, m - 1, d)); return DAYS_FR[dt.getUTCDay()] \vert{}\vert{} ""; }  function applyTheme(nextTheme) { theme = nextTheme; localStorage.setItem("associagest_theme", theme); document.documentElement.setAttribute("data-theme", theme); document.getElementById("theme-toggle-btn").textContent = `Thème : ${theme === "dark" ? "Sombre" : "Clair"}`;
+      return currency === "FCFA" ? `${formatted} FCFA` : `${formatted} ${cfg.symbol}`;
+    }
+
+    function getDayNameFromDate(dateStr) {
+      if (!dateStr) return "";
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      return DAYS_FR[dt.getUTCDay()] || "";
+    }
+
+    function applyTheme(nextTheme) {
+      theme = nextTheme;
+      localStorage.setItem("associagest_theme", theme);
+      document.documentElement.setAttribute("data-theme", theme);
+      document.getElementById("theme-toggle-btn").textContent = `Thème : ${theme === "dark" ? "Sombre" : "Clair"}`;
     }
 
     function switchTab(tabKey) {
@@ -479,37 +477,20 @@
       localStorage.setItem("associagest_active_tab", tabKey);
       const tabs = ["members", "sessions", "monthly", "special"];
       tabs.forEach((t) => {
-        document.getElementById(`section-${t}`).classList.toggle("hidden", t !== tabKey); }); document.querySelectorAll(".tab-btn").forEach((btn) => { const isActive = btn.getAttribute("data-tab") === tabKey; btn.className = isActive ? "tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 text-white transition" : "tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold subtle-surface border hover:opacity-90 transition"; }); }  async function writeLog(actionType, description) { await supabase.from("activity_logs").insert({ actor_id: auth.user.id, actor_name: auth.profile.full_name, actor_role: auth.profile.role, action_type: actionType, description, }); }  function exportCsv(filename, headers, rows) { const escapeCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const csvContent = [headers.map(escapeCell).join(";"), ...rows.map((r) => r.map(escapeCell).join(";"))].join("\n");
-      const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function exportPdf(title, filename, headers, rows) {
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ orientation: "landscape" });
-      doc.setFontSize(14);
-      doc.text(`AssociaGest — ${title}`, 14, 15); doc.setFontSize(9); doc.text(`Généré le ${new Date().toLocaleString("fr-FR")} | Solde global : ${formatMoney(globalBalanceFcfa)}`, 14, 22);
-      doc.autoTable({
-        startY: 27,
-        head: [headers],
-        body: rows,
-        styles: { fontSize: 8 },
-        headStyles: { fillColor: [5, 150, 105] },
+        document.getElementById(`section-${t}`).classList.toggle("hidden", t !== tabKey);
       });
-      doc.save(filename);
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        const isActive = btn.getAttribute("data-tab") === tabKey;
+        btn.className = isActive
+          ? "tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 text-white transition"
+          : "tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold subtle-surface border hover:opacity-90 transition";
+      });
     }
 
     function computeMemberStats(memberId) {
       const memberAtt = attendances.filter((a) => a.member_id === memberId);
       const presentCount = memberAtt.filter((a) => a.status === "Présent" || a.status === "Retard").length;
 
-      // Calcul de la série consécutive sur les séances triées chronologiquement
       const orderedSessions = [...sessions].sort((a, b) => a.session_date.localeCompare(b.session_date));
       let streak = 0;
       for (let i = orderedSessions.length - 1; i >= 0; i--) {
@@ -536,13 +517,12 @@
     function renderAll() {
       document.getElementById("global-balance-display").textContent = formatMoney(globalBalanceFcfa);
 
-      // Section 1 : Membres
       const search = (document.getElementById("member-search").value || "").toLowerCase().trim();
       const roleFilter = document.getElementById("member-role-filter").value;
       const statusFilter = document.getElementById("member-status-filter").value;
 
       const filteredMembers = members.filter((m) => {
-        const matchName = !search || m.full_name.toLowerCase().includes(search);
+        const matchName = !search || (m.full_name || "").toLowerCase().includes(search);
         const matchRole = roleFilter === "ALL" || m.club_role === roleFilter;
         const matchStatus = statusFilter === "ALL" || m.status === statusFilter;
         return matchName && matchRole && matchStatus;
@@ -553,12 +533,18 @@
         ? filteredMembers
             .map((m) => {
               const st = computeMemberStats(m.id);
+              const badgeClass =
+                m.status === "Actif"
+                  ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                  : m.status === "Blessé / Repos"
+                  ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                  : "bg-slate-500/15 muted-text";
               return `
                 <tr>
                   <td class="py-3 px-3 font-semibold">${m.full_name}</td>
                   <td class="py-3 px-3">${m.club_role}</td>
                   <td class="py-3 px-3">
-                    <span class="px-2.5 py-1 rounded-full text-xs font-medium ${ m.status === "Actif" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : m.status === "Blessé / Repos" ? "bg-amber-500/15 text-amber-600 dark:text-amber-400" : "bg-slate-500/15 muted-text" }">${m.status}</span>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-medium ${badgeClass}">${m.status}</span>
                   </td>
                   <td class="py-3 px-3 font-medium">${st.presentCount}</td>
                   <td class="py-3 px-3">${st.streak} séance(s)</td>
@@ -580,10 +566,9 @@
             .join("")
         : `<tr><td colspan="8" class="py-6 text-center muted-text">Aucun membre enregistré pour ce filtre.</td></tr>`;
 
-      // Section 2 : Présences & Séances
       const dayLabel = getDayNameFromDate(selectedSessionDate);
       document.getElementById("session-day-label").textContent =
-        `Séance du ${dayLabel} ${selectedSessionDate} —${sessions.length} séance(s) enregistrée(s)`;
+        `Séance du ${dayLabel} ${selectedSessionDate} — ${sessions.length} séance(s) enregistrée(s)`;
 
       const currentSession = sessions.find((s) => s.session_date === selectedSessionDate) || null;
       if (currentSession) {
@@ -592,78 +577,170 @@
       }
 
       const attendanceTbody = document.getElementById("attendance-tbody");
-      attendanceTbody.innerHTML = members
-        .map((m) => {
-          const st = computeMemberStats(m.id);
-          const existingAtt = currentSession
-            ? attendances.find((a) => a.session_id === currentSession.id && a.member_id === m.id)
-            : null;
-          const currentAttStatus = existingAtt ? existingAtt.status : "Absent";
-          return `
-            <tr>
-              <td class="py-3 px-3 font-medium">${m.full_name}</td>
-              <td class="py-3 px-3 muted-text">${m.club_role}</td>
-              <td class="py-3 px-3 font-semibold">${st.presentCount}</td>
-              <td class="py-3 px-3">
-                <select data-att-member="${m.id}" ${!currentSession || !auth.permissions.canEditMembersAndSessions ? "disabled" : ""}
-                  class="px-3 py-1.5 rounded-lg card-surface border text-xs font-medium disabled:opacity-40">
-                  ${["Présent", "Retard", "Blessé / Repos", "Absent"]
-                    .map((opt) => `<option value="${opt}" ${currentAttStatus === opt ? "selected" : ""}>${opt}</option>`)
-                    .join("")}
-                </select>
-                ${!currentSession ? '<span class="text-xs muted-text ml-2">Enregistrez d\'abord la séance</span>' : ""}
-              </td>
-            </tr>
-          `;
-        })
-        .join("");
+      attendanceTbody.innerHTML = members.length
+        ? members
+            .map((m) => {
+              const st = computeMemberStats(m.id);
+              const existingAtt = currentSession
+                ? attendances.find((a) => a.session_id === currentSession.id && a.member_id === m.id)
+                : null;
+              const currentAttStatus = existingAtt ? existingAtt.status : "Absent";
+              return `
+                <tr>
+                  <td class="py-3 px-3 font-medium">${m.full_name}</td>
+                  <td class="py-3 px-3 muted-text">${m.club_role}</td>
+                  <td class="py-3 px-3 font-semibold">${st.presentCount}</td>
+                  <td class="py-3 px-3">
+                    <select data-att-member="${m.id}" ${!currentSession || !auth.permissions.canEditMembersAndSessions ? "disabled" : ""}
+                      class="px-3 py-1.5 rounded-lg card-surface border text-xs font-medium disabled:opacity-40">
+                      ${["Présent", "Retard", "Blessé / Repos", "Absent"]
+                        .map((opt) => `<option value="${opt}" ${currentAttStatus === opt ? "selected" : ""}>${opt}</option>`)
+                        .join("")}
+                    </select>
+                    ${!currentSession ? '<span class="text-xs muted-text ml-2">Enregistrez d\'abord la séance</span>' : ""}
+                  </td>
+                </tr>
+              `;
+            })
+            .join("")
+        : `<tr><td colspan="4" class="py-6 text-center muted-text">Aucun membre disponible.</td></tr>`;
 
       document.getElementById("sessions-history-list").innerHTML = sessions.length
         ? sessions
             .map(
               (s) => `
               <button type="button" data-pick-session="${s.session_date}"
-                class="px-3 py-1.5 rounded-xl text-xs font-medium border ${
-                  s.session_date === selectedSessionDate ? "bg-emerald-600 text-white border-emerald-600" : "subtle-surface"
+                class="px-3 py-1.5 rounded-xl border text-xs font-medium transition ${
+                  s.session_date === selectedSessionDate
+                    ? "bg-emerald-600 text-white border-emerald-600"
+                    : "subtle-surface hover:opacity-90"
                 }">
-                ${s.day_name} ${s.session_date}${s.theme ? ` — ${s.theme}` : ""}
-              </button>`
+                ${s.session_date}${s.theme ? ` — ${s.theme}` : ""}
+              </button>
+            `
             )
             .join("")
-        : '<span class="text-xs muted-text">Aucune séance enregistrée.</span>';
+        : `<p class="text-xs muted-text">Aucune séance enregistrée pour le moment.</p>`;
 
-      // Section 3 : Contributions Mensuelles
-      const mFilter = document.getElementById("monthly-status-filter").value;
-      const monthRows = members
-        .map((m) => {
-          const rec = monthlyContributions.find((c) => c.member_id === m.id && c.month_key === selectedMonthKey);
-          const expected = rec ? Number(rec.expected_amount) : Number(m.monthly_fee || 5000);
-          const paid = rec ? Number(rec.paid_amount) : 0;
-          const status = rec ? rec.status : "En attente";
-          const annualPaid = computeMemberStats(m.id).annualPaid;
-          return { member: m, expected, paid, status, annualPaid };
-        })
-        .filter((row) => {
-          if (mFilter === "ALL") return true;
-          if (mFilter === "UNPAID") return row.status !== "Payé";
-          return row.status === mFilter;
+      document.getElementById("club-activity-logs").innerHTML = activityLogs.length
+        ? activityLogs
+            .slice(0, 10)
+            .map(
+              (log) => `
+              <li class="p-2.5 rounded-xl subtle-surface border flex flex-wrap items-center justify-between gap-2">
+                <span><strong>${log.actor_name || "Système"}</strong> : ${log.description}</span>
+                <span class="muted-text">${log.created_at ? new Date(log.created_at).toLocaleString("fr-FR") : ""}</span>
+              </li>
+            `
+            )
+            .join("")
+        : `<li class="muted-text">Aucune activité récente enregistrée.</li>`;
+    }
+
+    async function loadData() {
+      const [
+        { data: mData },
+        { data: sData },
+        { data: aData },
+        { data: mcData },
+        { data: seData },
+        { data: scData },
+        { data: lData },
+      ] = await Promise.all([
+        supabase.from("members").select("*").order("full_name", { ascending: true }),
+        supabase.from("sessions").select("*").order("session_date", { ascending: false }),
+        supabase.from("session_attendances").select("*"),
+        supabase.from("monthly_contributions").select("*"),
+        supabase.from("special_events").select("*"),
+        supabase.from("special_contributions").select("*"),
+        supabase.from("activity_logs").select("*").order("created_at", { ascending: false }).limit(15),
+      ]);
+
+      members = mData || [];
+      sessions = sData || [];
+      attendances = aData || [];
+      monthlyContributions = mcData || [];
+      specialEvents = seData || [];
+      specialContributions = scData || [];
+      activityLogs = lData || [];
+
+      const totalMonthly = monthlyContributions.reduce((acc, row) => acc + Number(row.paid_amount || 0), 0);
+      const totalSpecial = specialContributions.reduce((acc, row) => acc + Number(row.amount_paid || 0), 0);
+      globalBalanceFcfa = totalMonthly + totalSpecial;
+    }
+
+    function bindEvents() {
+      document.getElementById("currency-select").value = currency;
+      document.getElementById("currency-select").addEventListener("change", (e) => {
+        currency = e.target.value;
+        localStorage.setItem("associagest_currency", currency);
+        renderAll();
+      });
+
+      document.getElementById("theme-toggle-btn").addEventListener("click", () => {
+        applyTheme(theme === "dark" ? "light" : "dark");
+      });
+
+      document.getElementById("logout-btn").addEventListener("click", async () => {
+        await signOutAndRedirect();
+      });
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          switchTab(btn.getAttribute("data-tab"));
         });
+      });
 
-      const totalMonthCollected = monthRows.reduce((acc, r) => acc + r.paid, 0);
-      const paidCount = monthRows.filter((r) => r.status === "Payé").length;
-      document.getElementById("monthly-summary-text").textContent =
-        `Mois ${selectedMonthKey} :${paidCount}/${monthRows.length} soldé(s) — Encaissé : ${formatMoney(totalMonthCollected)}`;
+      document.getElementById("member-search").addEventListener("input", renderAll);
+      document.getElementById("member-role-filter").addEventListener("change", renderAll);
+      document.getElementById("member-status-filter").addEventListener("change", renderAll);
 
-      document.getElementById("monthly-tbody").innerHTML = monthRows
-        .map((row) => `
-          <tr>
-            <td class="py-3 px-3 font-medium">${row.member.full_name}</td>
-            <td class="py-3 px-3">${formatMoney(row.expected)}</td>
-            <td class="py-3 px-3 font-semibold">${formatMoney(row.paid)}</td>
-            <td class="py-3 px-3">
-              <span class="px-2.5 py-1 rounded-full text-xs font-medium ${
-                row.status === "Payé"
-                  ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                  : row.status === "Partiel"
-                  ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
-                  : "bg-rose-500/15 text-rose-600 dark:text
+      document.getElementById("session-date").value = selectedSessionDate;
+      document.getElementById("session-date").addEventListener("change", (e) => {
+        if (e.target.value) {
+          selectedSessionDate = e.target.value;
+          renderAll();
+        }
+      });
+
+      document.getElementById("monthly-month-input").value = selectedMonthKey;
+      document.getElementById("monthly-month-input").addEventListener("change", (e) => {
+        if (e.target.value) {
+          selectedMonthKey = e.target.value;
+          renderAll();
+        }
+      });
+    }
+
+    async function initApp() {
+      try {
+        applyTheme(theme);
+        auth = await requireAuthenticatedProfile({ requireBureauAdmin: false });
+        if (!auth) {
+          return;
+        }
+
+        document.getElementById("profile-pill").textContent =
+          `${auth.profile.full_name || auth.user.email} (${ROLE_LABELS[auth.profile.role] || auth.profile.role})`;
+
+        if (auth.permissions?.canManageBureau) {
+          document.getElementById("bureau-link").classList.remove("hidden");
+        }
+
+        bindEvents();
+        switchTab(activeTab);
+        await loadData();
+        renderAll();
+      } catch (err) {
+        console.error("Erreur initialisation application :", err);
+        showToast("Erreur lors du chargement de la session ou des données.", "error");
+      } finally {
+        document.getElementById("auth-loader").classList.add("hidden");
+        document.getElementById("club-app").classList.remove("hidden");
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
