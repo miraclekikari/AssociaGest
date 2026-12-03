@@ -110,6 +110,7 @@
                         <span id="pendingSyncBadge" class="hidden px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-amber-500 text-white">0</span>
                     </button>
 
+
                     <!-- Bouton bascule Thème Clair / Sombre -->
                     <button type="button" id="themeToggleBtn" onclick="toggleTheme()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer" title="Basculer entre thème clair et sombre">
                         <i id="themeIcon" class="fa-solid fa-moon text-indigo-600 dark:text-amber-400"></i>
@@ -554,7 +555,7 @@
         let supabaseClientRef = null;
         let isSyncing = false;
 
-     function syncRoleFromAuthenticatedProfile() {
+        function syncRoleFromAuthenticatedProfile() {
             if (authSessionContext && authSessionContext.profile) {
                 const rawRole = String(authSessionContext.profile.role || '').trim().toLowerCase();
                 const mappedRole = SUPABASE_TO_UI_ROLE[rawRole];
@@ -1119,18 +1120,6 @@
                 }
             });
             addActivity(`Devise changée en ${newCurrency}.`);
-            renderAll();
-        }
-
-        function changeRole(newRole) {
-            if (authSessionContext && authSessionContext.profile) {
-                applyAuthenticatedRoleLock();
-                showToast('Le rôle est défini par votre compte authentifié.', true);
-                return;
-            }
-            state.role = newRole;
-            saveState();
-            addActivity(`Rôle actif défini sur ${newRole}.`);
             renderAll();
         }
 
@@ -2126,9 +2115,7 @@
             const currencySel = document.getElementById('currencySelect');
             if (currencySel) currencySel.value = state.currency;
 
-            const roleSel = document.getElementById('roleSelect');
-            if (roleSel) roleSel.value = state.role;
-            applyAuthenticatedRoleLock();
+            syncRoleFromAuthenticatedProfile();
 
             const perms = getActivePermissions();
             const permsText = document.getElementById('rolePermissionsText');
@@ -2203,7 +2190,7 @@
                 if (!authData) return;
 
                 authSessionContext = authData;
-                applyAuthenticatedRoleLock();
+                syncRoleFromAuthenticatedProfile();
 
                 const badge = document.getElementById('connectedUserBadge');
                 if (badge) {
