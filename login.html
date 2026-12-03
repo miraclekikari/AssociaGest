@@ -18,22 +18,39 @@
         AG
       </div>
       <h1 class="text-2xl font-bold tracking-tight">AssociaGest</h1>
-      <p class="text-sm text-slate-400">Accès réservé aux membres du bureau</p>
+      <p class="text-sm text-slate-400">Connexion avec nom d'utilisateur (ou e-mail) et rôle</p>
     </div>
 
     <div id="alert-box" class="hidden rounded-xl p-3.5 text-sm border"></div>
 
     <form id="login-form" class="space-y-4">
       <div>
-        <label for="email" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-          Adresse e-mail
+        <label for="role" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+          Rôle du bureau
+        </label>
+        <select
+          id="role"
+          required
+          class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 focus:outline-none focus:border-emerald-500"
+        >
+          <option value="admin">Super Admin</option>
+          <option value="president">Président</option>
+          <option value="vice_president">Vice-président</option>
+          <option value="secretaire">Secrétaire</option>
+          <option value="tresorier">Trésorier</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="identifier" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+          Nom d'utilisateur ou e-mail
         </label>
         <input
-          id="email"
-          type="email"
+          id="identifier"
+          type="text"
           required
-          autocomplete="email"
-          placeholder="president@club.com"
+          autocomplete="username"
+          placeholder="Ex: president.jean ou president@club.com"
           class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 focus:outline-none focus:border-emerald-500"
         />
       </div>
@@ -62,7 +79,7 @@
     </form>
 
     <p class="text-xs text-center text-slate-500">
-      Aucun compte public. Les accès sont créés uniquement par l'Administrateur ou le Président.
+      Accès réservé aux comptes actifs enregistrés dans le bureau.
     </p>
   </main>
 
@@ -80,12 +97,9 @@
     const form = document.getElementById("login-form");
     const submitBtn = document.getElementById("submit-btn");
 
-    function showAlert(message, type = "error") {
+    function showAlert(message) {
       alertBox.textContent = message;
-      alertBox.className =
-        type === "error"
-          ? "rounded-xl p-3.5 text-sm border bg-rose-500/10 border-rose-500/30 text-rose-300"
-          : "rounded-xl p-3.5 text-sm border bg-emerald-500/10 border-emerald-500/30 text-emerald-300";
+      alertBox.className = "rounded-xl p-3.5 text-sm border bg-rose-500/10 border-rose-500/30 text-rose-300";
       alertBox.classList.remove("hidden");
     }
 
@@ -93,7 +107,6 @@
       showAlert("Votre compte est désactivé ou n'a pas de profil bureau actif.");
     }
 
-    // 1. Vérifier si cet appareil est déjà connecté
     async function checkExistingSession() {
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
@@ -113,34 +126,61 @@
       loginCard.classList.remove("hidden");
     }
 
-    // 2. Connexion avec vérification du profil
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       alertBox.classList.add("hidden");
       submitBtn.disabled = true;
       submitBtn.textContent = "Vérification...";
 
-      const email = document.getElementById("email").value.trim();
+      const selectedRole = document.getElementById("role").value;
+      const identifier = document.getElementById("identifier").value.trim();
       const password = document.getElementById("password").value;
 
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      // 1. Résoudre l'identifiant (username ou email) avec le rôle sélectionné
+      const { data: resolvedRows, error: resolveError } = await supabase.rpc("resolve_bureau_login", {
+        p_identifier: identifier,
+        p_selected_role: selectedRole,
+      });
 
-      if (error || !data.user) {
-        showAlert("Identifiants incorrects ou accès refusé.");
+      const resolved = Array.isArray(resolvedRows) ? resolvedRows[0] : resolvedRows;
+
+      if (resolveError || !resolved || !resolved.email) {
+        showAlert("Aucun compte actif ne correspond à cet identifiant et à ce rôle.");
         submitBtn.disabled = false;
         submitBtn.textContent = "Se connecter";
         return;
       }
 
+      if (!resolved.is_active) {
+        showAlert("Ce compte du bureau est désactivé.");
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Se connecter";
+        return;
+      }
+
+      // 2. Authentifier via Supabase Auth avec l'e-mail résolu
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: resolved.email,
+        password,
+      });
+
+      if (error || !data.user) {
+        showAlert("Mot de passe incorrect.");
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Se connecter";
+        return;
+      }
+
+      // 3. Vérifier le profil réel et la cohérence du rôle en base
       const { data: profile, error: profileErr } = await supabase
         .from("bureau_profiles")
-        .select("full_name, role, is_active")
+        .select("role, is_active")
         .eq("id", data.user.id)
         .single();
 
-      if (profileErr || !profile || !profile.is_active) {
+      if (profileErr || !profile || !profile.is_active || profile.role !== selectedRole) {
         await supabase.auth.signOut();
-        showAlert("Ce compte n'est pas autorisé ou a été désactivé par le bureau.");
+        showAlert("Vérification du profil refusée : rôle ou statut non concordant.");
         submitBtn.disabled = false;
         submitBtn.textContent = "Se connecter";
         return;
