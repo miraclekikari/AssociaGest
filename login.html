@@ -31,14 +31,25 @@
         Se connecter
       </button>
     </form>
+
+    <div class="pt-2 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+      <a href="reset-password.html" class="hover:text-emerald-400 transition">Mot de passe oublié ?</a>
+      <a href="signup.html" class="hover:text-emerald-400 transition">Créer un compte</a>
+    </div>
   </div>
 
   <script type="module">
     import { supabase } from "./assets/supabase-client.js";
 
-    const params = new URLSearchParams(window.location.search);
-    const errorCode = params.get("error");
-    const nextPage = params.get("next") || "index.html";
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const queryParams = new URLSearchParams(window.location.search);
+
+    if (hashParams.get("type") === "recovery" || queryParams.get("type") === "recovery") {
+      window.location.replace(`reset-password.html${window.location.search}${window.location.hash}`);
+    }
+
+    const errorCode = queryParams.get("error");
+    const nextPage = queryParams.get("next") || "index.html";
     const alertBox = document.getElementById("login-alert");
 
     const errorMessages = {
