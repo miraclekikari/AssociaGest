@@ -110,21 +110,6 @@
                         <span id="pendingSyncBadge" class="hidden px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-amber-500 text-white">0</span>
                     </button>
 
-                    <!-- Sélecteur de rôle actif du bureau -->
-                    <!-- Remplacer le bloc <select id="roleSelect"> dans le header par : -->
-<div id="roleControlContainer" class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5">
-    <i class="fa-solid fa-user-tie text-xs text-indigo-600 dark:text-indigo-400"></i>
-    <span id="lockedRoleBadge" class="hidden text-xs sm:text-sm font-bold text-indigo-700 dark:text-indigo-300"></span>
-    <label for="roleSelect" class="sr-only">Rôle actif</label>
-    <select id="roleSelect" onchange="changeRole(this.value)" class="bg-transparent text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer">
-        <option value="Admin">Admin</option>
-        <option value="Président">Président</option>
-        <option value="Vice-président">Vice-président</option>
-        <option value="Secrétaire">Secrétaire</option>
-        <option value="Trésorier">Trésorier</option>
-    </select>
-</div>
-
                     <!-- Bouton bascule Thème Clair / Sombre -->
                     <button type="button" id="themeToggleBtn" onclick="toggleTheme()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer" title="Basculer entre thème clair et sombre">
                         <i id="themeIcon" class="fa-solid fa-moon text-indigo-600 dark:text-amber-400"></i>
