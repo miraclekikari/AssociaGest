@@ -554,36 +554,13 @@
         let supabaseClientRef = null;
         let isSyncing = false;
 
-       function applyAuthenticatedRoleLock() {
-            const roleSel = document.getElementById('roleSelect');
-            const lockedBadge = document.getElementById('lockedRoleBadge');
-            const hasProfile = Boolean(authSessionContext && authSessionContext.profile);
-
-            if (hasProfile) {
+     function syncRoleFromAuthenticatedProfile() {
+            if (authSessionContext && authSessionContext.profile) {
                 const rawRole = String(authSessionContext.profile.role || '').trim().toLowerCase();
-                const mappedRole = SUPABASE_TO_UI_ROLE[rawRole] || authSessionContext.roleLabel || state.role;
-                state.role = mappedRole;
-                saveState();
-
-                if (roleSel) {
-                    roleSel.value = state.role;
-                    roleSel.disabled = true;
-                    roleSel.classList.add('hidden');
-                }
-                if (lockedBadge) {
-                    lockedBadge.textContent = state.role;
-                    lockedBadge.title = 'Rôle défini par votre profil Supabase (non modifiable)';
-                    lockedBadge.classList.remove('hidden');
-                }
-            } else {
-                if (roleSel) {
-                    roleSel.value = state.role;
-                    roleSel.disabled = false;
-                    roleSel.classList.remove('hidden');
-                }
-                if (lockedBadge) {
-                    lockedBadge.classList.add('hidden');
-                    lockedBadge.textContent = '';
+                const mappedRole = SUPABASE_TO_UI_ROLE[rawRole];
+                if (mappedRole && state.role !== mappedRole) {
+                    state.role = mappedRole;
+                    saveState();
                 }
             }
         }
