@@ -3,193 +3,72 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AssociaGest — Connexion Bureau</title>
+  <title>Connexion — AssociaGest</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
-  <div id="checking-screen" class="text-center space-y-3">
-    <div class="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
-    <p class="text-sm text-slate-400">Vérification de la session sur cet appareil...</p>
-  </div>
-
-  <main id="login-card" class="hidden w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-8 space-y-6">
-    <div class="text-center space-y-2">
-      <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-emerald-500/15 text-emerald-400 font-bold text-xl">
-        AG
-      </div>
-      <h1 class="text-2xl font-bold tracking-tight">AssociaGest</h1>
-      <p class="text-sm text-slate-400">Connexion avec nom d'utilisateur (ou e-mail) et rôle</p>
+  <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 shadow-xl">
+    <div>
+      <h1 class="text-xl font-bold">AssociaGest</h1>
+      <p class="text-xs text-slate-400 mt-1">Connexion à l'espace de gestion du club</p>
     </div>
 
-    <div id="alert-box" class="hidden rounded-xl p-3.5 text-sm border"></div>
+    <div id="login-alert" class="hidden rounded-xl p-3 text-xs border bg-rose-500/15 border-rose-500/30 text-rose-300"></div>
 
     <form id="login-form" class="space-y-4">
       <div>
-        <label for="role" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-          Rôle du bureau
-        </label>
-        <select
-          id="role"
-          required
-          class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 focus:outline-none focus:border-emerald-500"
-        >
-          <option value="admin">Super Admin</option>
-          <option value="president">Président</option>
-          <option value="vice_president">Vice-président</option>
-          <option value="secretaire">Secrétaire</option>
-          <option value="tresorier">Trésorier</option>
-        </select>
+        <label for="login-email" class="block text-xs text-slate-400 mb-1">Adresse e-mail</label>
+        <input id="login-email" type="email" required
+          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-emerald-500" />
       </div>
-
       <div>
-        <label for="identifier" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-          Nom d'utilisateur ou e-mail
-        </label>
-        <input
-          id="identifier"
-          type="text"
-          required
-          autocomplete="username"
-          placeholder="Ex: president.jean ou president@club.com"
-          class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 focus:outline-none focus:border-emerald-500"
-        />
+        <label for="login-password" class="block text-xs text-slate-400 mb-1">Mot de passe</label>
+        <input id="login-password" type="password" required
+          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-emerald-500" />
       </div>
-
-      <div>
-        <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-          Mot de passe
-        </label>
-        <input
-          id="password"
-          type="password"
-          required
-          autocomplete="current-password"
-          placeholder="••••••••"
-          class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 focus:outline-none focus:border-emerald-500"
-        />
-      </div>
-
-      <button
-        id="submit-btn"
-        type="submit"
-        class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-white transition disabled:opacity-50"
-      >
+      <button type="submit"
+        class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
         Se connecter
       </button>
     </form>
-
-    <p class="text-xs text-center text-slate-500">
-      Accès réservé aux comptes actifs enregistrés dans le bureau.
-    </p>
-  </main>
+  </div>
 
   <script type="module">
     import { supabase } from "./assets/supabase-client.js";
 
     const params = new URLSearchParams(window.location.search);
-    const nextTarget = params.get("next") && !params.get("next").includes("login.html")
-      ? params.get("next")
-      : "index.html";
+    const errorCode = params.get("error");
+    const nextPage = params.get("next") || "index.html";
+    const alertBox = document.getElementById("login-alert");
 
-    const checkingScreen = document.getElementById("checking-screen");
-    const loginCard = document.getElementById("login-card");
-    const alertBox = document.getElementById("alert-box");
-    const form = document.getElementById("login-form");
-    const submitBtn = document.getElementById("submit-btn");
+    const errorMessages = {
+      inactive: "Votre compte est inactif. Contactez un administrateur.",
+      missing_profile: "Aucun profil actif trouvé pour ce compte dans la table profiles.",
+      forbidden_bureau: "Vous n'avez pas les droits nécessaires pour accéder à l'Espace Bureau.",
+    };
 
-    function showAlert(message) {
-      alertBox.textContent = message;
-      alertBox.className = "rounded-xl p-3.5 text-sm border bg-rose-500/10 border-rose-500/30 text-rose-300";
+    if (errorCode && errorMessages[errorCode]) {
+      alertBox.textContent = errorMessages[errorCode];
       alertBox.classList.remove("hidden");
     }
 
-    if (params.get("error") === "inactive") {
-      showAlert("Votre compte est désactivé ou n'a pas de profil bureau actif.");
-    }
-
-    async function checkExistingSession() {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
-        const { data: profile } = await supabase
-          .from("bureau_profiles")
-          .select("is_active")
-          .eq("id", session.user.id)
-          .single();
-
-        if (profile && profile.is_active) {
-          window.location.replace(nextTarget);
-          return;
-        }
-        await supabase.auth.signOut();
-      }
-      checkingScreen.classList.add("hidden");
-      loginCard.classList.remove("hidden");
-    }
-
-    form.addEventListener("submit", async (e) => {
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       alertBox.classList.add("hidden");
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Vérification...";
 
-      const selectedRole = document.getElementById("role").value;
-      const identifier = document.getElementById("identifier").value.trim();
-      const password = document.getElementById("password").value;
+      const email = document.getElementById("login-email").value.trim();
+      const password = document.getElementById("login-password").value;
 
-      // 1. Résoudre l'identifiant (username ou email) avec le rôle sélectionné
-      const { data: resolvedRows, error: resolveError } = await supabase.rpc("resolve_bureau_login", {
-        p_identifier: identifier,
-        p_selected_role: selectedRole,
-      });
-
-      const resolved = Array.isArray(resolvedRows) ? resolvedRows[0] : resolvedRows;
-
-      if (resolveError || !resolved || !resolved.email) {
-        showAlert("Aucun compte actif ne correspond à cet identifiant et à ce rôle.");
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Se connecter";
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        alertBox.textContent = error.message;
+        alertBox.classList.remove("hidden");
         return;
       }
 
-      if (!resolved.is_active) {
-        showAlert("Ce compte du bureau est désactivé.");
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Se connecter";
-        return;
-      }
-
-      // 2. Authentifier via Supabase Auth avec l'e-mail résolu
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: resolved.email,
-        password,
-      });
-
-      if (error || !data.user) {
-        showAlert("Mot de passe incorrect.");
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Se connecter";
-        return;
-      }
-
-      // 3. Vérifier le profil réel et la cohérence du rôle en base
-      const { data: profile, error: profileErr } = await supabase
-        .from("bureau_profiles")
-        .select("role, is_active")
-        .eq("id", data.user.id)
-        .single();
-
-      if (profileErr || !profile || !profile.is_active || profile.role !== selectedRole) {
-        await supabase.auth.signOut();
-        showAlert("Vérification du profil refusée : rôle ou statut non concordant.");
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Se connecter";
-        return;
-      }
-
-      window.location.replace(nextTarget);
+      const safeNext = nextPage.endsWith(".html") && !nextPage.includes("/") ? nextPage : "index.html";
+      window.location.replace(safeNext);
     });
-
-    checkExistingSession();
   </script>
 </body>
 </html>
