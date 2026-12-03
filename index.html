@@ -1,349 +1,669 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AssociaGest — Administration du Bureau</title>
+  <title>AssociaGest — Gestion du Club</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-soft: #e2e8f0;
+    }
+    html[data-theme="dark"] {
+      --bg-page: #020617;
+      --bg-card: #0f172a;
+      --bg-subtle: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-soft: #1e293b;
+    }
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .card-surface {
+      background-color: var(--bg-card);
+      border-color: var(--border-soft);
+    }
+    .subtle-surface {
+      background-color: var(--bg-subtle);
+      border-color: var(--border-soft);
+    }
+    .muted-text {
+      color: var(--text-muted);
+    }
+  </style>
 </head>
-<body class="min-h-screen bg-slate-950 text-slate-100">
-  <div id="loading-guard" class="min-h-screen flex flex-col items-center justify-center gap-3">
-    <div class="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
-    <p class="text-sm text-slate-400">Vérification des autorisations du bureau...</p>
+<body class="min-h-screen">
+  <!-- Écran de garde pendant la vérification de la session et du profil -->
+  <div id="auth-loader" class="min-h-screen flex flex-col items-center justify-center gap-3">
+    <div class="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
+    <p class="text-sm muted-text">Vérification de votre session et de votre profil du bureau...</p>
   </div>
 
-  <div id="app-content" class="hidden max-w-6xl mx-auto px-4 py-8 space-y-8">
-    <!-- En-tête -->
-    <header class="flex flex-wrap items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-5">
-      <div>
-        <div class="flex items-center gap-2.5">
-          <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 text-xs font-bold uppercase">
-            Espace Bureau
-          </span>
-          <span id="connected-badge" class="text-xs text-slate-400"></span>
+  <!-- Application principale -->
+  <div id="club-app" class="hidden max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- En-tête supérieur : Titre, Solde + Devise, Profil, Thème, Bureau & Déconnexion -->
+    <header class="card-surface border rounded-2xl p-4 lg:p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center text-lg shadow">
+          AG
         </div>
-        <h1 class="text-xl font-bold mt-1">Gestion des Comptes & Rôles du Bureau</h1>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-xl font-bold tracking-tight">AssociaGest</h1>
+            <span id="profile-pill" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"></span>
+          </div>
+          <p class="text-xs muted-text">Membres, Présences & Séances, Contributions Mensuelles & Spéciales</p>
+        </div>
       </div>
 
-      <div class="flex items-center gap-3">
-        <a href="index.html" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium transition">
-          ← Gestion du Club
+      <!-- Solde global juste à côté de la devise -->
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="subtle-surface border rounded-xl px-4 py-2 flex items-center gap-3">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider font-semibold muted-text">Solde global</div>
+            <div id="global-balance-display" class="text-base font-bold text-emerald-600 dark:text-emerald-400">0 FCFA</div>
+          </div>
+          <select id="currency-select" aria-label="Devise"
+            class="px-2.5 py-1.5 rounded-lg card-surface border text-xs font-semibold focus:outline-none">
+            <option value="FCFA" selected>FCFA</option>
+            <option value="EUR">EUR (€)</option>
+            <option value="USD">USD ($)</option>
+          </select>
+        </div>
+
+        <button id="theme-toggle-btn" type="button"
+          class="px-3.5 py-2 rounded-xl subtle-surface border text-xs font-semibold hover:opacity-90 transition">
+          Thème : Clair
+        </button>
+
+        <a id="bureau-link" href="bureau.html"
+          class="hidden px-3.5 py-2 rounded-xl bg-slate-900 text-white dark:bg-emerald-600 text-xs font-semibold hover:opacity-90 transition">
+          Espace Bureau
         </a>
-        <button id="logout-btn" class="px-4 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-sm font-medium transition">
+
+        <button id="logout-btn" type="button"
+          class="px-3.5 py-2 rounded-xl bg-rose-600/10 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-xs font-semibold hover:bg-rose-600/20 transition">
           Déconnexion
         </button>
       </div>
     </header>
 
-    <div id="feedback-banner" class="hidden rounded-xl p-4 text-sm border"></div>
+    <!-- Bannière d'information / alerte -->
+    <div id="toast-banner" class="hidden rounded-xl p-3.5 text-sm border"></div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <!-- Formulaire de création de compte -->
-      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-        <h2 class="text-lg font-semibold">Créer un accès bureau</h2>
-        <p class="text-xs text-slate-400">
-          Seuls l'Administrateur et le Président peuvent créer ou modifier ces comptes.
-        </p>
+    <!-- Navigation des 4 sections dédiées (Liste des Membres en 1re position) -->
+    <nav class="card-surface border rounded-2xl p-2 flex flex-wrap gap-2 shadow-sm" aria-label="Sections principales">
+      <button data-tab="members" type="button"
+        class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 text-white transition">
+        1. Liste des Membres
+      </button>
+      <button data-tab="sessions" type="button"
+        class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold subtle-surface border hover:opacity-90 transition">
+        2. Présences & Séances
+      </button>
+      <button data-tab="monthly" type="button"
+        class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold subtle-surface border hover:opacity-90 transition">
+        3. Contributions Mensuelles
+      </button>
+      <button data-tab="special" type="button"
+        class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold subtle-surface border hover:opacity-90 transition">
+        4. Contributions Spéciales
+      </button>
+    </nav>
 
-        <form id="create-account-form" class="space-y-3.5">
+    <!-- ===================================================================== -->
+    <!-- SECTION 1 : LISTE DES MEMBRES (AFFICHÉE EN PREMIER PAR DÉFAUT)      -->
+    <!-- ===================================================================== -->
+    <section id="section-members" class="space-y-5">
+      <div class="card-surface border rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Nom complet</label>
-            <input id="new-fullname" type="text" required placeholder="Ex: Marc Nkounkou"
-              class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-emerald-500" />
+            <h2 class="text-lg font-bold">Liste Générale des Membres</h2>
+            <p class="text-xs muted-text">Effectif complet, rôles du club, statuts, cumul de présences et cotisations</p>
           </div>
-
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Identifiant (username)</label>
-            <input id="new-username" type="text" required placeholder="Ex: tresorier.marc"
-              class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-emerald-500" />
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="toggle-member-form-btn" data-perm="sport" type="button"
+              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition disabled:opacity-40">
+              + Enregistrer un nouveau membre
+            </button>
+            <button id="export-members-csv" type="button"
+              class="px-3.5 py-2 rounded-xl subtle-surface border text-xs font-semibold hover:opacity-90 transition">
+              Export CSV
+            </button>
+            <button id="export-members-pdf" type="button"
+              class="px-3.5 py-2 rounded-xl bg-slate-800 text-white dark:bg-slate-700 text-xs font-semibold hover:opacity-90 transition">
+              Export PDF
+            </button>
           </div>
+        </div>
 
+        <!-- Formulaire d'ajout / édition de membre -->
+        <form id="member-form" class="hidden subtle-surface border rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <input type="hidden" id="member-edit-id" />
           <div>
-            <label class="block text-xs text-slate-400 mb-1">E-mail de connexion</label>
-            <input id="new-email" type="email" required placeholder="tresorier@club.com"
-              class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-emerald-500" />
+            <label class="block text-xs font-medium muted-text mb-1">Nom complet</label>
+            <input id="member-fullname" type="text" required placeholder="Ex: Yannick Ngoma"
+              class="w-full px-3 py-2 rounded-lg card-surface border text-sm focus:outline-none focus:border-emerald-500" />
           </div>
-
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Mot de passe initial (min. 6 caractères)</label>
-            <input id="new-password" type="password" minlength="6" required placeholder="••••••••"
-              class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-emerald-500" />
-          </div>
-
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Rôle attribué</label>
-            <select id="new-role" required
-              class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-emerald-500">
-              <option value="president">Président (Tous les droits)</option>
-              <option value="vice_president">Vice-président (Membres & Présences)</option>
-              <option value="secretaire">Secrétaire (Membres & Présences)</option>
-              <option value="tresorier">Trésorier (Contributions & Événements)</option>
-              <option value="admin">Super Admin (Tous les droits)</option>
+            <label class="block text-xs font-medium muted-text mb-1">Rôle dans le club</label>
+            <select id="member-club-role" class="w-full px-3 py-2 rounded-lg card-surface border text-sm">
+              <option value="Joueur">Joueur</option>
+              <option value="Coach / Encadrant">Coach / Encadrant</option>
+              <option value="Membre du bureau">Membre du bureau</option>
             </select>
           </div>
-
-          <button id="create-btn" type="submit"
-            class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm text-white transition">
-            Créer le compte
-          </button>
+          <div>
+            <label class="block text-xs font-medium muted-text mb-1">Statut</label>
+            <select id="member-status" class="w-full px-3 py-2 rounded-lg card-surface border text-sm">
+              <option value="Actif">Actif</option>
+              <option value="Blessé / Repos">Blessé / Repos</option>
+              <option value="Inactif">Inactif</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium muted-text mb-1">Cotisation mensuelle (FCFA)</label>
+            <input id="member-fee" type="number" min="0" step="100" value="5000" required
+              class="w-full px-3 py-2 rounded-lg card-surface border text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div class="flex items-end gap-2">
+            <button type="submit"
+              class="flex-1 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">
+              Enregistrer
+            </button>
+            <button id="cancel-member-form-btn" type="button"
+              class="px-3 py-2 rounded-lg card-surface border text-sm">
+              Annuler
+            </button>
+          </div>
         </form>
-      </section>
 
-      <!-- Liste des comptes du bureau -->
-      <section class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-        <div class="flex items-center justify-between">
-          <h2 class="text-lg font-semibold">Membres du bureau enregistrés</h2>
-          <button id="refresh-btn" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
-            Actualiser
-          </button>
+        <!-- Filtres rapides -->
+        <div class="flex flex-wrap items-center gap-3">
+          <input id="member-search" type="text" placeholder="Rechercher un membre..."
+            class="px-3.5 py-2 rounded-xl subtle-surface border text-sm w-full sm:w-64 focus:outline-none focus:border-emerald-500" />
+          <select id="member-role-filter" class="px-3.5 py-2 rounded-xl subtle-surface border text-sm">
+            <option value="ALL">Tous les rôles</option>
+            <option value="Joueur">Joueurs</option>
+            <option value="Coach / Encadrant">Coachs / Encadrants</option>
+            <option value="Membre du bureau">Membres du bureau</option>
+          </select>
+          <select id="member-status-filter" class="px-3.5 py-2 rounded-xl subtle-surface border text-sm">
+            <option value="ALL">Tous les statuts</option>
+            <option value="Actif">Actifs</option>
+            <option value="Blessé / Repos">Blessés / Repos</option>
+            <option value="Inactif">Inactifs</option>
+          </select>
+        </div>
+
+        <!-- Tableau des membres -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b subtle-surface text-xs uppercase muted-text">
+                <th class="py-3 px-3">Membre</th>
+                <th class="py-3 px-3">Rôle Club</th>
+                <th class="py-3 px-3">Statut</th>
+                <th class="py-3 px-3">Présences</th>
+                <th class="py-3 px-3">Série</th>
+                <th class="py-3 px-3">Cumul Mensuel</th>
+                <th class="py-3 px-3">Cumul Spécial</th>
+                <th class="py-3 px-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="members-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 2 : PRÉSENCES & SÉANCES                                     -->
+    <!-- ===================================================================== -->
+    <section id="section-sessions" class="hidden space-y-5">
+      <div class="card-surface border rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold">Présences & Séances</h2>
+            <p id="session-day-label" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400"></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="export-sessions-csv" type="button"
+              class="px-3.5 py-2 rounded-xl subtle-surface border text-xs font-semibold hover:opacity-90 transition">
+              Export CSV
+            </button>
+            <button id="export-sessions-pdf" type="button"
+              class="px-3.5 py-2 rounded-xl bg-slate-800 text-white dark:bg-slate-700 text-xs font-semibold hover:opacity-90 transition">
+              Export PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- Sélection de date et création/mise à jour de séance -->
+        <form id="session-form" class="subtle-surface border rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-medium muted-text mb-1">Date de la séance</label>
+            <input id="session-date" type="date" required
+              class="w-full px-3 py-2 rounded-lg card-surface border text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium muted-text mb-1">Thème / Entraînement</label>
+            <input id="session-theme" type="text" placeholder="Ex: Endurance & passes"
+              class="w-full px-3 py-2 rounded-lg card-surface border text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium muted-text mb-1">Lieu</label>
+            <input id="session-location" type="text" placeholder="Ex: Terrain annexe"
+              class="w-full px-3 py-2 rounded-lg card-surface border text-sm" />
+          </div>
+          <div class="flex items-end">
+            <button data-perm="sport" type="submit"
+              class="w-full px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold disabled:opacity-40">
+              Enregistrer / Ouvrir séance
+            </button>
+          </div>
+        </form>
+
+        <!-- Pointage des présences pour la séance active -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b subtle-surface text-xs uppercase muted-text">
+                <th class="py-3 px-3">Membre</th>
+                <th class="py-3 px-3">Rôle</th>
+                <th class="py-3 px-3">Total Présences</th>
+                <th class="py-3 px-3">Statut de la séance</th>
+              </tr>
+            </thead>
+            <tbody id="attendance-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+
+        <!-- Historique des séances enregistrées -->
+        <div class="pt-2 space-y-2">
+          <h3 class="text-sm font-bold">Historique des séances</h3>
+          <div id="sessions-history-list" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 3 : CONTRIBUTIONS MENSUELLES                                  -->
+    <!-- ===================================================================== -->
+    <section id="section-monthly" class="hidden space-y-5">
+      <div class="card-surface border rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold">Contributions Mensuelles</h2>
+            <p id="monthly-summary-text" class="text-xs muted-text"></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="copy-unpaid-btn" type="button"
+              class="px-3.5 py-2 rounded-xl subtle-surface border text-xs font-semibold hover:opacity-90 transition">
+              Copier impayés
+            </button>
+            <button id="export-monthly-csv" type="button"
+              class="px-3.5 py-2 rounded-xl subtle-surface border text-xs font-semibold hover:opacity-90 transition">
+              Export CSV
+            </button>
+            <button id="export-monthly-pdf" type="button"
+              class="px-3.5 py-2 rounded-xl bg-slate-800 text-white dark:bg-slate-700 text-xs font-semibold hover:opacity-90 transition">
+              Export PDF
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <div>
+            <label for="monthly-month-input" class="block text-[11px] font-semibold uppercase muted-text mb-1">Mois</label>
+            <input id="monthly-month-input" type="month"
+              class="px-3 py-2 rounded-xl subtle-surface border text-sm font-medium" />
+          </div>
+          <div>
+            <label for="monthly-status-filter" class="block text-[11px] font-semibold uppercase muted-text mb-1">Filtre</label>
+            <select id="monthly-status-filter" class="px-3 py-2 rounded-xl subtle-surface border text-sm">
+              <option value="ALL">Tous les membres</option>
+              <option value="UNPAID">En attente ou partiel (à relancer)</option>
+              <option value="Payé">Payé intégralement</option>
+              <option value="Partiel">Paiement partiel</option>
+              <option value="En attente">En attente</option>
+            </select>
+          </div>
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm">
             <thead>
-              <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
-                <th class="py-3 px-2">Nom & E-mail</th>
-                <th class="py-3 px-2">Rôle</th>
-                <th class="py-3 px-2">Statut</th>
-                <th class="py-3 px-2 text-right">Actions</th>
+              <tr class="border-b subtle-surface text-xs uppercase muted-text">
+                <th class="py-3 px-3">Membre</th>
+                <th class="py-3 px-3">Cotisation due</th>
+                <th class="py-3 px-3">Montant versé</th>
+                <th class="py-3 px-3">Statut</th>
+                <th class="py-3 px-3">Cumul Année</th>
+                <th class="py-3 px-3 text-right">Validation rapide</th>
               </tr>
             </thead>
-            <tbody id="profiles-tbody" class="divide-y divide-slate-800/70"></tbody>
+            <tbody id="monthly-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
           </table>
         </div>
-      </section>
-    </div>
+      </div>
+    </section>
 
-    <!-- Journal d'activité récent -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-      <h2 class="text-lg font-semibold">Journal d'activité récent</h2>
-      <ul id="logs-list" class="space-y-2 text-sm text-slate-300"></ul>
+    <!-- ===================================================================== -->
+    <!-- SECTION 4 : CONTRIBUTIONS SPÉCIALES                                   -->
+    <!-- ===================================================================== -->
+    <section id="section-special" class="hidden space-y-5">
+      <div class="card-surface border rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold">Contributions Spéciales (Événements & Cagnottes)</h2>
+            <p class="text-xs muted-text">Mariages, équipements, tournois ou projets ponctuels</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="export-special-csv" type="button"
+              class="px-3.5 py-2 rounded-xl subtle-surface border text-xs font-semibold hover:opacity-90 transition">
+              Export CSV
+            </button>
+            <button id="export-special-pdf" type="button"
+              class="px-3.5 py-2 rounded-xl bg-slate-800 text-white dark:bg-slate-700 text-xs font-semibold hover:opacity-90 transition">
+              Export PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- Création d'un événement spécial -->
+        <form id="special-event-form" class="subtle-surface border rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div>
+            <label class="block text-xs font-medium muted-text mb-1">Titre de l'événement</label>
+            <input id="event-title" type="text" required placeholder="Ex: Mariage ou Équipements"
+              class="w-full px-3 py-2 rounded-lg card-surface border text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium muted-text mb-1">Mode de contribution</label>
+            <select id="event-mode" class="w-full px-3 py-2 rounded-lg card-surface border text-sm">
+              <option value="fixe">Montant fixe par membre</option>
+              <option value="libre">Contribution libre</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium muted-text mb-1">Montant fixe (FCFA)</label>
+            <input id="event-fixed-amount" type="number" min="0" step="100" value="2000"
+              class="w-full px-3 py-2 rounded-lg card-surface border text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium muted-text mb-1">Objectif cagnotte (FCFA)</label>
+            <input id="event-goal" type="number" min="0" step="500" value="100000" required
+              class="w-full px-3 py-2 rounded-lg card-surface border text-sm" />
+          </div>
+          <div class="flex items-end">
+            <button data-perm="finance" type="submit"
+              class="w-full px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold disabled:opacity-40">
+              + Créer événement
+            </button>
+          </div>
+        </form>
+
+        <!-- Liste des événements spéciaux -->
+        <div id="special-events-container" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- Journal d'activité du club -->
+    <section class="card-surface border rounded-2xl p-5 shadow-sm space-y-3">
+      <h2 class="text-sm font-bold uppercase tracking-wider muted-text">Journal d'activité récent</h2>
+      <ul id="club-activity-logs" class="space-y-2 text-xs"></ul>
     </section>
   </div>
 
   <script type="module">
-    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-    import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from "./assets/supabase-client.js";
+    import { supabase } from "./assets/supabase-client.js";
     import { requireAuthenticatedProfile, signOutAndRedirect, ROLE_LABELS } from "./assets/auth-guard.js";
 
-    // Client secondaire sans persistance de session pour créer un compte sans déconnecter l'admin actuel
-    const ephemeralSupabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
+    const CURRENCY_RATES = {
+      FCFA: { rate: 1, symbol: "FCFA", decimals: 0 },
+      EUR: { rate: 655.957, symbol: "€", decimals: 2 },
+      USD: { rate: 600, symbol: "$", decimals: 2 },
+    };
 
-    const loadingGuard = document.getElementById("loading-guard");
-    const appContent = document.getElementById("app-content");
-    const connectedBadge = document.getElementById("connected-badge");
-    const feedbackBanner = document.getElementById("feedback-banner");
-    const profilesTbody = document.getElementById("profiles-tbody");
-    const logsList = document.getElementById("logs-list");
+    const DAYS_FR = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
 
-    let currentAuth = null;
+    let auth = null;
+    let currency = localStorage.getItem("associagest_currency") || "FCFA";
+    let theme = localStorage.getItem("associagest_theme") || "light";
+    let activeTab = localStorage.getItem("associagest_active_tab") || "members";
 
-    function notify(message, type = "success") {
-      feedbackBanner.textContent = message;
-      feedbackBanner.className =
+    let members = [];
+    let sessions = [];
+    let attendances = [];
+    let monthlyContributions = [];
+    let specialEvents = [];
+    let specialContributions = [];
+    let activityLogs = [];
+    let globalBalanceFcfa = 0;
+
+    let selectedSessionDate = new Date().toISOString().slice(0, 10);
+    let selectedMonthKey = new Date().toISOString().slice(0, 7);
+
+    function showToast(msg, type = "info") {
+      const el = document.getElementById("toast-banner");
+      el.textContent = msg;
+      el.className =
         type === "error"
-          ? "rounded-xl p-4 text-sm border bg-rose-500/10 border-rose-500/30 text-rose-300"
-          : "rounded-xl p-4 text-sm border bg-emerald-500/10 border-emerald-500/30 text-emerald-300";
-      feedbackBanner.classList.remove("hidden");
+          ? "rounded-xl p-3.5 text-sm border bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-300"
+          : "rounded-xl p-3.5 text-sm border bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300";
+      el.classList.remove("hidden");
     }
 
-    async function logActivity(actionType, description) {
-      await supabase.from("activity_logs").insert({
-        actor_id: currentAuth.user.id,
-        actor_name: currentAuth.profile.full_name,
-        actor_role: currentAuth.profile.role,
-        action_type: actionType,
-        description,
+    function formatMoney(amountFcfa) {
+      const cfg = CURRENCY_RATES[currency] || CURRENCY_RATES.FCFA;
+      const converted = Number(amountFcfa || 0) / cfg.rate;
+      const formatted = converted.toLocaleString("fr-FR", {
+        minimumFractionDigits: cfg.decimals,
+        maximumFractionDigits: cfg.decimals,
       });
+      return currency === "FCFA" ? `${formatted} FCFA` : `${formatted} ${cfg.symbol}`; }  function getDayNameFromDate(dateStr) { const [y, m, d] = dateStr.split("-").map(Number); const dt = new Date(Date.UTC(y, m - 1, d)); return DAYS_FR[dt.getUTCDay()] \vert{}\vert{} ""; }  function applyTheme(nextTheme) { theme = nextTheme; localStorage.setItem("associagest_theme", theme); document.documentElement.setAttribute("data-theme", theme); document.getElementById("theme-toggle-btn").textContent = `Thème : ${theme === "dark" ? "Sombre" : "Clair"}`;
     }
 
-    async function loadProfiles() {
-      const { data, error } = await supabase
-        .from("bureau_profiles")
-        .select("*")
-        .order("created_at", { ascending: true });
+    function switchTab(tabKey) {
+      activeTab = tabKey;
+      localStorage.setItem("associagest_active_tab", tabKey);
+      const tabs = ["members", "sessions", "monthly", "special"];
+      tabs.forEach((t) => {
+        document.getElementById(`section-${t}`).classList.toggle("hidden", t !== tabKey); }); document.querySelectorAll(".tab-btn").forEach((btn) => { const isActive = btn.getAttribute("data-tab") === tabKey; btn.className = isActive ? "tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 text-white transition" : "tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold subtle-surface border hover:opacity-90 transition"; }); }  async function writeLog(actionType, description) { await supabase.from("activity_logs").insert({ actor_id: auth.user.id, actor_name: auth.profile.full_name, actor_role: auth.profile.role, action_type: actionType, description, }); }  function exportCsv(filename, headers, rows) { const escapeCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const csvContent = [headers.map(escapeCell).join(";"), ...rows.map((r) => r.map(escapeCell).join(";"))].join("\n");
+      const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
 
-      if (error) {
-        notify("Impossible de charger les comptes : " + error.message, "error");
-        return;
+    function exportPdf(title, filename, headers, rows) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "landscape" });
+      doc.setFontSize(14);
+      doc.text(`AssociaGest — ${title}`, 14, 15); doc.setFontSize(9); doc.text(`Généré le ${new Date().toLocaleString("fr-FR")} | Solde global : ${formatMoney(globalBalanceFcfa)}`, 14, 22);
+      doc.autoTable({
+        startY: 27,
+        head: [headers],
+        body: rows,
+        styles: { fontSize: 8 },
+        headStyles: { fillColor: [5, 150, 105] },
+      });
+      doc.save(filename);
+    }
+
+    function computeMemberStats(memberId) {
+      const memberAtt = attendances.filter((a) => a.member_id === memberId);
+      const presentCount = memberAtt.filter((a) => a.status === "Présent" || a.status === "Retard").length;
+
+      // Calcul de la série consécutive sur les séances triées chronologiquement
+      const orderedSessions = [...sessions].sort((a, b) => a.session_date.localeCompare(b.session_date));
+      let streak = 0;
+      for (let i = orderedSessions.length - 1; i >= 0; i--) {
+        const rec = memberAtt.find((a) => a.session_id === orderedSessions[i].id);
+        if (rec && (rec.status === "Présent" || rec.status === "Retard")) {
+          streak += 1;
+        } else {
+          break;
+        }
       }
 
-      profilesTbody.innerHTML = data
-        .map((p) => {
-          const isSelf = p.id === currentAuth.user.id;
+      const yearPrefix = selectedMonthKey.slice(0, 4);
+      const annualPaid = monthlyContributions
+        .filter((c) => c.member_id === memberId && c.month_key.startsWith(yearPrefix))
+        .reduce((acc, c) => acc + Number(c.paid_amount || 0), 0);
+
+      const specialPaid = specialContributions
+        .filter((sc) => sc.member_id === memberId)
+        .reduce((acc, sc) => acc + Number(sc.amount_paid || 0), 0);
+
+      return { presentCount, streak, annualPaid, specialPaid };
+    }
+
+    function renderAll() {
+      document.getElementById("global-balance-display").textContent = formatMoney(globalBalanceFcfa);
+
+      // Section 1 : Membres
+      const search = (document.getElementById("member-search").value || "").toLowerCase().trim();
+      const roleFilter = document.getElementById("member-role-filter").value;
+      const statusFilter = document.getElementById("member-status-filter").value;
+
+      const filteredMembers = members.filter((m) => {
+        const matchName = !search || m.full_name.toLowerCase().includes(search);
+        const matchRole = roleFilter === "ALL" || m.club_role === roleFilter;
+        const matchStatus = statusFilter === "ALL" || m.status === statusFilter;
+        return matchName && matchRole && matchStatus;
+      });
+
+      const membersTbody = document.getElementById("members-tbody");
+      membersTbody.innerHTML = filteredMembers.length
+        ? filteredMembers
+            .map((m) => {
+              const st = computeMemberStats(m.id);
+              return `
+                <tr>
+                  <td class="py-3 px-3 font-semibold">${m.full_name}</td>
+                  <td class="py-3 px-3">${m.club_role}</td>
+                  <td class="py-3 px-3">
+                    <span class="px-2.5 py-1 rounded-full text-xs font-medium ${ m.status === "Actif" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : m.status === "Blessé / Repos" ? "bg-amber-500/15 text-amber-600 dark:text-amber-400" : "bg-slate-500/15 muted-text" }">${m.status}</span>
+                  </td>
+                  <td class="py-3 px-3 font-medium">${st.presentCount}</td>
+                  <td class="py-3 px-3">${st.streak} séance(s)</td>
+                  <td class="py-3 px-3">${formatMoney(st.annualPaid)}</td>
+                  <td class="py-3 px-3">${formatMoney(st.specialPaid)}</td>
+                  <td class="py-3 px-3 text-right space-x-2">
+                    <button data-edit-member="${m.id}" ${auth.permissions.canEditMembersAndSessions ? "" : "disabled"}
+                      class="px-2.5 py-1 rounded-lg subtle-surface border text-xs font-medium disabled:opacity-40">
+                      Modifier
+                    </button>
+                    <button data-del-member="${m.id}" ${auth.permissions.canEditMembersAndSessions ? "" : "disabled"}
+                      class="px-2.5 py-1 rounded-lg bg-rose-600/10 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-xs font-medium disabled:opacity-40">
+                      Supprimer
+                    </button>
+                  </td>
+                </tr>
+              `;
+            })
+            .join("")
+        : `<tr><td colspan="8" class="py-6 text-center muted-text">Aucun membre enregistré pour ce filtre.</td></tr>`;
+
+      // Section 2 : Présences & Séances
+      const dayLabel = getDayNameFromDate(selectedSessionDate);
+      document.getElementById("session-day-label").textContent =
+        `Séance du ${dayLabel} ${selectedSessionDate} —${sessions.length} séance(s) enregistrée(s)`;
+
+      const currentSession = sessions.find((s) => s.session_date === selectedSessionDate) || null;
+      if (currentSession) {
+        document.getElementById("session-theme").value = currentSession.theme || "";
+        document.getElementById("session-location").value = currentSession.location || "";
+      }
+
+      const attendanceTbody = document.getElementById("attendance-tbody");
+      attendanceTbody.innerHTML = members
+        .map((m) => {
+          const st = computeMemberStats(m.id);
+          const existingAtt = currentSession
+            ? attendances.find((a) => a.session_id === currentSession.id && a.member_id === m.id)
+            : null;
+          const currentAttStatus = existingAtt ? existingAtt.status : "Absent";
           return `
             <tr>
-              <td class="py-3 px-2">
-                <div class="font-medium text-slate-100">${p.full_name} ${isSelf ? '<span class="text-xs text-emerald-400">(Vous)</span>' : ""}</div>
-                <div class="text-xs text-slate-400">${p.email} · @${p.username}</div>
-              </td>
-              <td class="py-3 px-2">
-                <select data-role-id="${p.id}" ${isSelf ? "disabled" : ""}
-                  class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs">
-                  ${Object.entries(ROLE_LABELS)
-                    .map(([val, label]) => `<option value="${val}" ${p.role === val ? "selected" : ""}>${label}</option>`)
+              <td class="py-3 px-3 font-medium">${m.full_name}</td>
+              <td class="py-3 px-3 muted-text">${m.club_role}</td>
+              <td class="py-3 px-3 font-semibold">${st.presentCount}</td>
+              <td class="py-3 px-3">
+                <select data-att-member="${m.id}" ${!currentSession || !auth.permissions.canEditMembersAndSessions ? "disabled" : ""}
+                  class="px-3 py-1.5 rounded-lg card-surface border text-xs font-medium disabled:opacity-40">
+                  ${["Présent", "Retard", "Blessé / Repos", "Absent"]
+                    .map((opt) => `<option value="${opt}" ${currentAttStatus === opt ? "selected" : ""}>${opt}</option>`)
                     .join("")}
                 </select>
-              </td>
-              <td class="py-3 px-2">
-                <span class="px-2.5 py-1 rounded-full text-xs font-medium ${
-                  p.is_active ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"
-                }">
-                  ${p.is_active ? "Actif" : "Désactivé"}
-                </span>
-              </td>
-              <td class="py-3 px-2 text-right">
-                ${
-                  isSelf
-                    ? '<span class="text-xs text-slate-500">Session active</span>'
-                    : `<button data-toggle-id="${p.id}" data-active="${p.is_active}"
-                        class="px-3 py-1.5 rounded-lg text-xs font-medium border ${
-                          p.is_active
-                            ? "border-rose-500/30 text-rose-300 hover:bg-rose-500/10"
-                            : "border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10"
-                        }">
-                        ${p.is_active ? "Désactiver" : "Réactiver"}
-                      </button>`
-                }
+                ${!currentSession ? '<span class="text-xs muted-text ml-2">Enregistrez d\'abord la séance</span>' : ""}
               </td>
             </tr>
           `;
         })
         .join("");
 
-      // Changement de rôle
-      profilesTbody.querySelectorAll("select[data-role-id]").forEach((sel) => {
-        sel.addEventListener("change", async (e) => {
-          const targetId = e.target.getAttribute("data-role-id");
-          const newRole = e.target.value;
-          const { error: upErr } = await supabase
-            .from("bureau_profiles")
-            .update({ role: newRole, updated_at: new Date().toISOString() })
-            .eq("id", targetId);
+      document.getElementById("sessions-history-list").innerHTML = sessions.length
+        ? sessions
+            .map(
+              (s) => `
+              <button type="button" data-pick-session="${s.session_date}"
+                class="px-3 py-1.5 rounded-xl text-xs font-medium border ${
+                  s.session_date === selectedSessionDate ? "bg-emerald-600 text-white border-emerald-600" : "subtle-surface"
+                }">
+                ${s.day_name} ${s.session_date}${s.theme ? ` — ${s.theme}` : ""}
+              </button>`
+            )
+            .join("")
+        : '<span class="text-xs muted-text">Aucune séance enregistrée.</span>';
 
-          if (upErr) {
-            notify("Erreur lors de la mise à jour du rôle : " + upErr.message, "error");
-          } else {
-            await logActivity("ROLE_UPDATE", `Rôle modifié en ${ROLE_LABELS[newRole]} pour le compte ${targetId}`);
-            notify("Rôle mis à jour avec succès.");
-          }
+      // Section 3 : Contributions Mensuelles
+      const mFilter = document.getElementById("monthly-status-filter").value;
+      const monthRows = members
+        .map((m) => {
+          const rec = monthlyContributions.find((c) => c.member_id === m.id && c.month_key === selectedMonthKey);
+          const expected = rec ? Number(rec.expected_amount) : Number(m.monthly_fee || 5000);
+          const paid = rec ? Number(rec.paid_amount) : 0;
+          const status = rec ? rec.status : "En attente";
+          const annualPaid = computeMemberStats(m.id).annualPaid;
+          return { member: m, expected, paid, status, annualPaid };
+        })
+        .filter((row) => {
+          if (mFilter === "ALL") return true;
+          if (mFilter === "UNPAID") return row.status !== "Payé";
+          return row.status === mFilter;
         });
-      });
 
-      // Activation / Désactivation
-      profilesTbody.querySelectorAll("button[data-toggle-id]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          const targetId = btn.getAttribute("data-toggle-id");
-          const currentlyActive = btn.getAttribute("data-active") === "true";
-          const { error: togErr } = await supabase
-            .from("bureau_profiles")
-            .update({ is_active: !currentlyActive, updated_at: new Date().toISOString() })
-            .eq("id", targetId);
+      const totalMonthCollected = monthRows.reduce((acc, r) => acc + r.paid, 0);
+      const paidCount = monthRows.filter((r) => r.status === "Payé").length;
+      document.getElementById("monthly-summary-text").textContent =
+        `Mois ${selectedMonthKey} :${paidCount}/${monthRows.length} soldé(s) — Encaissé : ${formatMoney(totalMonthCollected)}`;
 
-          if (togErr) {
-            notify("Erreur : " + togErr.message, "error");
-          } else {
-            await logActivity("ACCOUNT_STATUS", `${!currentlyActive ? "Réactivation" : "Désactivation"} du compte ${targetId}`);
-            notify(!currentlyActive ? "Compte réactivé." : "Compte désactivé.");
-            loadProfiles();
-            loadLogs();
-          }
-        });
-      });
-    }
-
-    async function loadLogs() {
-      const { data } = await supabase
-        .from("activity_logs")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(10);
-
-      if (!data || data.length === 0) {
-        logsList.innerHTML = '<li class="text-slate-500 text-xs">Aucune activité enregistrée pour le moment.</li>';
-        return;
-      }
-
-      logsList.innerHTML = data
-        .map(
-          (l) => `
-          <li class="flex flex-wrap items-center justify-between gap-2 py-2 px-3 rounded-xl bg-slate-950/70 border border-slate-800/80">
-            <span><strong class="text-emerald-400">${l.actor_name}</strong> (${ROLE_LABELS[l.actor_role] || l.actor_role}) — ${l.description}</span>
-            <span class="text-xs text-slate-500">${new Date(l.created_at).toLocaleString("fr-FR")}</span>
-          </li>`
-        )
-        .join("");
-    }
-
-    // Création d'un nouveau compte du bureau
-    document.getElementById("create-account-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const createBtn = document.getElementById("create-btn");
-      createBtn.disabled = true;
-      createBtn.textContent = "Création en cours...";
-
-      const fullName = document.getElementById("new-fullname").value.trim();
-      const username = document.getElementById("new-username").value.trim();
-      const email = document.getElementById("new-email").value.trim();
-      const password = document.getElementById("new-password").value;
-      const role = document.getElementById("new-role").value;
-
-      const { data: signUpData, error: signUpError } = await ephemeralSupabase.auth.signUp({
-        email,
-        password,
-      });
-
-      if (signUpError || !signUpData.user) {
-        notify("Erreur de création Auth : " + (signUpError?.message || "Utilisateur non créé"), "error");
-        createBtn.disabled = false;
-        createBtn.textContent = "Créer le compte";
-        return;
-      }
-
-      const { error: insertError } = await supabase.from("bureau_profiles").insert({
-        id: signUpData.user.id,
-        username,
-        full_name: fullName,
-        email,
-        role,
-        is_active: true,
-        created_by: currentAuth.user.id,
-      });
-
-      if (insertError) {
-        notify("Compte Auth créé mais erreur profil SQL : " + insertError.message, "error");
-      } else {
-        await logActivity("CREATE_BUREAU_ACCOUNT", `Création du compte ${fullName} (${ROLE_LABELS[role]})`);
-        notify(`Compte créé pour ${fullName} (${ROLE_LABELS[role]}).`);
-        e.target.reset();
-        await loadProfiles();
-        await loadLogs();
-      }
-
-      createBtn.disabled = false;
-      createBtn.textContent = "Créer le compte";
-    });
-
-    document.getElementById("logout-btn").addEventListener("click", signOutAndRedirect);
-    document.getElementById("refresh-btn").addEventListener("click", () => {
-      loadProfiles();
-      loadLogs();
-    });
-
-    // Initialisation protégée
-    (async () => {
-      currentAuth = await requireAuthenticatedProfile({ requireBureauAdmin: true });
-      if (!currentAuth) return;
-
-      connectedBadge.textContent = `Connecté : ${currentAuth.profile.full_name} (${currentAuth.roleLabel})`;
-      loadingGuard.classList.add("hidden");
-      appContent.classList.remove("hidden");
-
-      await loadProfiles();
-      await loadLogs();
-    })();
-  </script>
-</body>
-</html>
+      document.getElementById("monthly-tbody").innerHTML = monthRows
+        .map((row) => `
+          <tr>
+            <td class="py-3 px-3 font-medium">${row.member.full_name}</td>
+            <td class="py-3 px-3">${formatMoney(row.expected)}</td>
+            <td class="py-3 px-3 font-semibold">${formatMoney(row.paid)}</td>
+            <td class="py-3 px-3">
+              <span class="px-2.5 py-1 rounded-full text-xs font-medium ${
+                row.status === "Payé"
+                  ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                  : row.status === "Partiel"
+                  ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                  : "bg-rose-500/15 text-rose-600 dark:text
