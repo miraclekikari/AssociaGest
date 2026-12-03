@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AssociaGest — Administration du Bureau</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100">
+  <div id="loading-guard" class="min-h-screen flex flex-col items-center justify-center gap-3">
+    <div class="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+    <p class="text-sm text-slate-400">Vérification des autorisations du bureau...</p>
+  </div>
+
+  <div id="app-content" class="hidden max-w-6xl mx-auto px-4 py-8 space-y-8">
+    <header class="flex flex-wrap items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-5">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 text-xs font-bold uppercase">
+            Espace Bureau
+          </span>
+          <span id="connected-badge" class="text-xs text-slate-400"></span>
+        </div>
+        <h1 class="text-xl font-bold mt-1">Gestion des Comptes & Rôles du Bureau</h1>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <a href="index.html" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium transition">
+          ← Gestion du Club
+        </a>
+        <button id="logout-btn" type="button"
+          class="px-4 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-sm font-medium transition">
+          Déconnexion
+        </button>
+      </div>
+    </header>
+
+    <div id="feedback-banner" class="hidden rounded-xl p-4 text-sm border"></div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+        <h2 class="text-lg font-semibold">Créer un accès bureau</h2>
+        <p class="text-xs text-slate-400">
+          Réservé à l'Administrateur et au Président. Chaque compte créé peut se connecter avec son nom d'utilisateur ou e-mail, son rôle et son mot de passe.
+        </p>
+
+        <form id="create-account-form" class="space-y-3.5">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Nom complet</label>
+            <input id="new-fullname" type="text" required placeholder="Ex: Marc Nkounkou"
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Nom d'utilisateur (username)</label>
+            <input id="new-username" type="text" required placeholder="Ex: tresorier.marc"
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">E-mail de connexion</label>
+            <input id="new-email" type="email" required placeholder="tresorier@club.com"
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Mot de passe initial (min. 6 caractères)</label>
+            <input id="new-password" type="password" minlength="6" required placeholder="••••••••"
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Rôle attribué</label>
+            <select id="new-role" required
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-emerald-500">
+              <option value="president">Président (Tous les droits)</option>
+              <option value="vice_president">Vice-président (Membres & Présences)</option>
+              <option value="secretaire">Secrétaire (Membres & Présences)</option>
+              <option value="tresorier">Trésorier (Contributions & Événements)</option>
+              <option value="admin">Super Admin (Tous les droits)</option>
+            </select>
+          </div>
+
+          <button id="create-btn" type="submit"
+            class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm text-white transition">
+            Créer le compte
+          </button>
+        </form>
+      </section>
+
+      <section class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-semibold">Membres du bureau enregistrés</h2>
+          <button id="refresh-btn" type="button"
+            class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+            Actualiser
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+                <th class="py-3 px-2">Nom & Identifiant</th>
+                <th class="py-3 px-2">Rôle</th>
+                <th class="py-3 px-2">Statut</th>
+                <th class="py-3 px-2 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="profiles-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+      <h2 class="text-lg font-semibold">Journal d'activité récent</h2>
+      <ul id="logs-list" class="space-y-2 text-sm text-slate-300"></ul>
+    </section>
+  </div>
+
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+    import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from "./assets/supabase-client.js";
+    import { requireAuthenticatedProfile, signOutAndRedirect, ROLE_LABELS } from "./assets/auth-guard.js";
+
+    const ephemeralSupabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    const loadingGuard = document.getElementById("loading-guard");
+    const appContent = document.getElementById("app-content");
+    const connectedBadge = document.getElementById("connected-badge");
+    const feedbackBanner = document.getElementById("feedback-banner");
+    const profilesTbody = document.getElementById("profiles-tbody");
+    const logsList = document.getElementById("logs-list");
+
+    let currentAuth = null;
+
+    function notify(message, type = "success") {
+      feedbackBanner.textContent = message;
+      feedbackBanner.className =
+        type === "error"
+          ? "rounded-xl p-4 text-sm border bg-rose-500/10 border-rose-500/30 text-rose-300"
+          : "rounded-xl p-4 text-sm border bg-emerald-500/10 border-emerald-500/30 text-emerald-300";
+      feedbackBanner.classList.remove("hidden");
+    }
+
+    async function logActivity(actionType, description) {
+      await supabase.from("activity_logs").insert({
+        actor_id: currentAuth.user.id,
+        actor_name: currentAuth.profile.full_name,
+        actor_role: currentAuth.profile.role,
+        action_type: actionType,
+        description,
+      });
+    }
+
+    async function loadProfiles() {
+      const { data, error } = await supabase
+        .from("bureau_profiles")
+        .select("*")
+        .order("created_at", { ascending: true });
+
+      if (error) {
+        notify("Impossible de charger les comptes : " + error.message, "error");
+        return;
+      }
+
+      profilesTbody.innerHTML = data
+        .map((p) => {
+          const isSelf = p.id === currentAuth.user.id;
+          return `
+            <tr>
+              <td class="py-3 px-2">
+                <div class="font-medium text-slate-100">${p.full_name} ${isSelf ? '<span class="text-xs text-emerald-400">(Vous)</span>' : ""}</div>
+                <div class="text-xs text-slate-400">@${p.username} · ${p.email}</div>
+              </td>
+              <td class="py-3 px-2">
+                <select data-role-id="${p.id}" ${isSelf ? "disabled" : ""}
+                  class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs">
+                  ${Object.entries(ROLE_LABELS)
+                    .map(([val, label]) => `<option value="${val}" ${p.role === val ? "selected" : ""}>${label}</option>`)
+                    .join("")}
+                </select>
+              </td>
+              <td class="py-3 px-2">
+                <span class="px-2.5 py-1 rounded-full text-xs font-medium ${
+                  p.is_active ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"
+                }">
+                  ${p.is_active ? "Actif" : "Désactivé"}
+                </span>
+              </td>
+              <td class="py-3 px-2 text-right">
+                ${
+                  isSelf
+                    ? '<span class="text-xs text-slate-500">Session active</span>'
+                    : `<button data-toggle-id="${p.id}" data-active="${p.is_active}" type="button"
+                        class="px-3 py-1.5 rounded-lg text-xs font-medium border ${
+                          p.is_active
+                            ? "border-rose-500/30 text-rose-300 hover:bg-rose-500/10"
+                            : "border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10"
+                        }">
+                        ${p.is_active ? "Désactiver" : "Réactiver"}
+                      </button>`
+                }
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      profilesTbody.querySelectorAll("select[data-role-id]").forEach((sel) => {
+        sel.addEventListener("change", async (e) => {
+          const targetId = e.target.getAttribute("data-role-id");
+          const newRole = e.target.value;
+          const { error: upErr } = await supabase
+            .from("bureau_profiles")
+            .update({ role: newRole, updated_at: new Date().toISOString() })
+            .eq("id", targetId);
+
+          if (upErr) {
+            notify("Erreur lors de la mise à jour du rôle : " + upErr.message, "error");
+          } else {
+            await logActivity("ROLE_UPDATE", `Rôle modifié en ${ROLE_LABELS[newRole]} pour le compte ${targetId}`);
+            notify("Rôle mis à jour avec succès.");
+            await loadLogs();
+          }
+        });
+      });
+
+      profilesTbody.querySelectorAll("button[data-toggle-id]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const targetId = btn.getAttribute("data-toggle-id");
+          const currentlyActive = btn.getAttribute("data-active") === "true";
+          const { error: togErr } = await supabase
+            .from("bureau_profiles")
+            .update({ is_active: !currentlyActive, updated_at: new Date().toISOString() })
+            .eq("id", targetId);
+
+          if (togErr) {
+            notify("Erreur : " + togErr.message, "error");
+          } else {
+            await logActivity("ACCOUNT_STATUS", `${!currentlyActive ? "Réactivation" : "Désactivation"} du compte ${targetId}`);
+            notify(!currentlyActive ? "Compte réactivé." : "Compte désactivé.");
+            await loadProfiles();
+            await loadLogs();
+          }
+        });
+      });
+    }
+
+    async function loadLogs() {
+      const { data } = await supabase
+        .from("activity_logs")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(10);
+
+      if (!data || data.length === 0) {
+        logsList.innerHTML = '<li class="text-slate-500 text-xs">Aucune activité enregistrée pour le moment.</li>';
+        return;
+      }
+
+      logsList.innerHTML = data
+        .map(
+          (l) => `
+          <li class="flex flex-wrap items-center justify-between gap-2 py-2 px-3 rounded-xl bg-slate-950/70 border border-slate-800/80">
+            <span><strong class="text-emerald-400">${l.actor_name}</strong> (${ROLE_LABELS[l.actor_role] || l.actor_role}) — ${l.description}</span>
+            <span class="text-xs text-slate-500">${new Date(l.created_at).toLocaleString("fr-FR")}</span>
+          </li>`
+        )
+        .join("");
+    }
+
+    document.getElementById("create-account-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const createBtn = document.getElementById("create-btn");
+      createBtn.disabled = true;
+      createBtn.textContent = "Création en cours...";
+
+      const fullName = document.getElementById("new-fullname").value.trim();
+      const username = document.getElementById("new-username").value.trim().toLowerCase();
+      const email = document.getElementById("new-email").value.trim().toLowerCase();
+      const password = document.getElementById("new-password").value;
+      const role = document.getElementById("new-role").value;
+
+      const { data: signUpData, error: signUpError } = await ephemeralSupabase.auth.signUp({
+        email,
+        password,
+      });
+
+      if (signUpError || !signUpData.user) {
+        notify("Erreur de création Auth : " + (signUpError?.message || "Utilisateur non créé"), "error");
+        createBtn.disabled = false;
+        createBtn.textContent = "Créer le compte";
+        return;
+      }
+
+      const { error: insertError } = await supabase.from("bureau_profiles").insert({
+        id: signUpData.user.id,
+        username,
+        full_name: fullName,
+        email,
+        role,
+        is_active: true,
+        created_by: currentAuth.user.id,
+      });
+
+      if (insertError) {
+        notify("Compte Auth créé mais erreur profil SQL : " + insertError.message, "error");
+      } else {
+        await logActivity("CREATE_BUREAU_ACCOUNT", `Création du compte @${username} (${fullName} — ${ROLE_LABELS[role]})`);
+        notify(`Compte créé pour ${fullName} (@${username} · ${ROLE_LABELS[role]}).`);
+        e.target.reset();
+        await loadProfiles();
+        await loadLogs();
+      }
+
+      createBtn.disabled = false;
+      createBtn.textContent = "Créer le compte";
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", signOutAndRedirect);
+    document.getElementById("refresh-btn").addEventListener("click", () => {
+      loadProfiles();
+      loadLogs();
+    });
+
+    (async () => {
+      currentAuth = await requireAuthenticatedProfile({ requireBureauAdmin: true });
+      if (!currentAuth) return;
+
+      connectedBadge.textContent = `Connecté : ${currentAuth.profile.full_name} (${currentAuth.roleLabel})`;
+      loadingGuard.classList.add("hidden");
+      appContent.classList.remove("hidden");
+
+      await loadProfiles();
+      await loadLogs();
+    })();
+  </script>
+</body>
+</html>
