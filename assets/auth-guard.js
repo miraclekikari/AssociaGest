@@ -18,17 +18,31 @@ export async function requireAuthenticatedProfile({ requireBureauAdmin = false }
 
   if (sessionError || !session) {
     const currentFile = window.location.pathname.split("/").pop() || "index.html";
-    window.location.replace(`login.html?next=${encodeURIComponent(currentFile)}`);
+    if (currentFile !== "login.html") {
+      window.location.replace(`login.html?next=${encodeURIComponent(currentFile)}`);
+    }
     return null;
   }
 
   const { data: profile, error: profileError } = await supabase
-    .from("bureau_profiles")
+    .from("profiles")
     .select("id, username, full_name, email, role, is_active")
     .eq("id", session.user.id)
-    .single();
+    .maybeSingle();
 
-  if (profileError || !profile || !profile.is_active) {
+  if (profileError) {
+    console.error("Erreur lecture profil :", profileError);
+    return null;
+  }
+
+  if (!profile) {
+    console.warn("Aucun profil trouvé dans public.profiles pour l'utilisateur :", session.user.id);
+    await supabase.auth.signOut();
+    window.location.replace("login.html?error=missing_profile");
+    return null;
+  }
+
+  if (!profile.is_active) {
     await supabase.auth.signOut();
     window.location.replace("login.html?error=inactive");
     return null;
