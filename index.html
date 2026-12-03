@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4f46e5">
     <title>AssociaGest — Gestion de Club Sportif</title>
+    <link rel="manifest" href="./manifest.json">
     <!-- Chargement de Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -27,7 +29,6 @@
         body {
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
         }
-        /* Styles d'impression propres pour l'export PDF */
         @media print {
             .no-print {
                 display: none !important;
@@ -74,7 +75,7 @@
                         <i class="fa-solid fa-shield-halved text-lg"></i>
                     </div>
                     <div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <span class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">AssociaGest</span>
                             <span class="hidden sm:inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800">
                                 Club Sportif
@@ -85,9 +86,9 @@
                     </div>
                 </div>
 
-                <!-- Zone Devise + Solde global juste à côté + Rôle + Thème + Déconnexion -->
-                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-                    <!-- Sélecteur de devise & Solde global juste à côté -->
+                <!-- Zone Devise + Solde + Synchro + Rôle + Thème + Déconnexion -->
+                <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                    <!-- Sélecteur de devise & Solde global -->
                     <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5">
                         <label for="currencySelect" class="sr-only">Devise</label>
                         <select id="currencySelect" onchange="changeCurrency(this.value)" class="bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer pr-1">
@@ -101,6 +102,13 @@
                             <span id="headerBalance" class="text-xs sm:text-sm font-extrabold text-emerald-600 dark:text-emerald-400">0 FCFA</span>
                         </div>
                     </div>
+
+                    <!-- Bouton & statut de synchronisation Supabase + LocalStorage -->
+                    <button type="button" id="syncBtn" onclick="syncWithSupabase(true)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition cursor-pointer" title="Synchroniser avec Supabase et le stockage local">
+                        <i id="syncIcon" class="fa-solid fa-cloud-arrow-up text-xs"></i>
+                        <span id="syncStatusLabel">Synchro</span>
+                        <span id="pendingSyncBadge" class="hidden px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-amber-500 text-white">0</span>
+                    </button>
 
                     <!-- Sélecteur de rôle actif du bureau -->
                     <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5">
@@ -411,7 +419,7 @@
                     <i class="fa-solid fa-list-check text-indigo-600 dark:text-indigo-400"></i>
                     <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Journal d'activité</h2>
                 </div>
-                <span class="text-xs text-slate-500 dark:text-slate-400">Sauvegarde automatique locale</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400">LocalStorage + Synchro Supabase</span>
             </div>
             <ul id="activityLogList" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs sm:text-sm"></ul>
         </section>
@@ -498,7 +506,7 @@
         <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
             <h3 class="text-lg font-bold text-slate-900 dark:text-white">Réinitialiser les données ?</h3>
             <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                Cette action restaurera les données d'exemple initiales d'AssociaGest dans votre navigateur.
+                Cette action restaurera les données d'exemple initiales dans votre navigateur.
             </p>
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer">Annuler</button>
@@ -508,10 +516,11 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- LOGIQUE JAVASCRIPT DE L'APPLICATION                                   -->
+    <!-- LOGIQUE JAVASCRIPT : LOCALSTORAGE + SUPABASE SYNC + PWA              -->
     <!-- ===================================================================== -->
     <script>
         const STORAGE_KEY = 'associagest_v1_state';
+        const SYNC_QUEUE_KEY = 'associagest_v1_sync_queue';
 
         const ROLE_PERMISSIONS = {
             'Admin': {
@@ -545,6 +554,25 @@
                 canManageFinance: true
             }
         };
+
+        // Si un profil Supabase est chargé, on combine avec le sélecteur local
+        let authSessionContext = null;
+        let supabaseClientRef = null;
+        let isSyncing = false;
+
+        function getActivePermissions() {
+            const uiPerms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
+            if (!authSessionContext || !authSessionContext.permissions) {
+                return uiPerms;
+            }
+            // Les droits effectifs d'écriture respectent le profil Supabase authentifié
+            return {
+                label: uiPerms.label,
+                canManageMembers: uiPerms.canManageMembers && Boolean(authSessionContext.permissions.canEditMembersAndSessions),
+                canManageAttendance: uiPerms.canManageAttendance && Boolean(authSessionContext.permissions.canEditMembersAndSessions),
+                canManageFinance: uiPerms.canManageFinance && Boolean(authSessionContext.permissions.canEditContributions)
+            };
+        }
 
         function getDefaultState() {
             const now = new Date();
@@ -650,6 +678,7 @@
         }
 
         let state = loadState();
+        let syncQueue = loadSyncQueue();
 
         function loadState() {
             try {
@@ -672,12 +701,269 @@
             }
         }
 
+        function loadSyncQueue() {
+            try {
+                const raw = localStorage.getItem(SYNC_QUEUE_KEY);
+                const arr = raw ? JSON.parse(raw) : [];
+                return Array.isArray(arr) ? arr : [];
+            } catch (_) {
+                return [];
+            }
+        }
+
+        function saveSyncQueue() {
+            try {
+                localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(syncQueue));
+            } catch (_) {}
+            renderSyncIndicator();
+        }
+
+        function enqueueSync(action) {
+            syncQueue.push({
+                ...action,
+                queuedAt: Date.now()
+            });
+            saveSyncQueue();
+            if (navigator.onLine && supabaseClientRef) {
+                flushSyncQueue();
+            }
+        }
+
         function saveState() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             } catch (err) {
                 console.error('Erreur de sauvegarde localStorage :', err);
                 showToast('Impossible de sauvegarder dans le navigateur.', true);
+            }
+        }
+
+        function renderSyncIndicator() {
+            const badge = document.getElementById('pendingSyncBadge');
+            const label = document.getElementById('syncStatusLabel');
+            const icon = document.getElementById('syncIcon');
+
+            if (badge) {
+                if (syncQueue.length > 0) {
+                    badge.textContent = syncQueue.length;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
+            if (icon) {
+                icon.className = isSyncing
+                    ? 'fa-solid fa-rotate fa-spin text-xs text-indigo-600 dark:text-indigo-400'
+                    : navigator.onLine
+                        ? 'fa-solid fa-cloud-arrow-up text-xs text-emerald-600 dark:text-emerald-400'
+                        : 'fa-solid fa-wifi-slash text-xs text-amber-600 dark:text-amber-400';
+            }
+            if (label) {
+                label.textContent = isSyncing ? 'Synchro...' : navigator.onLine ? 'Synchro' : 'Hors ligne';
+            }
+        }
+
+        // Pousse les opérations en attente vers Supabase puis tire les données fraîches
+        async function flushSyncQueue() {
+            if (!supabaseClientRef || !navigator.onLine || isSyncing) return;
+            if (!syncQueue.length) return;
+
+            isSyncing = true;
+            renderSyncIndicator();
+
+            const remaining = [];
+            for (const item of syncQueue) {
+                try {
+                    if (item.type === 'upsert_member' && item.payload) {
+                        const { error } = await supabaseClientRef.from('club_members').upsert(item.payload, { onConflict: 'id' });
+                        if (error) throw error;
+                    } else if (item.type === 'delete_member' && item.id) {
+                        const { error } = await supabaseClientRef.from('club_members').delete().eq('id', item.id);
+                        if (error) throw error;
+                    } else if (item.type === 'upsert_session' && item.session) {
+                        const { error: sErr } = await supabaseClientRef.from('club_sessions').upsert({
+                            session_date: item.session.session_date,
+                            topic: item.session.topic || '',
+                            updated_at: new Date().toISOString()
+                        }, { onConflict: 'session_date' });
+                        if (sErr) throw sErr;
+
+                        const rows = Object.entries(item.session.records || {}).map(([member_id, status]) => ({
+                            session_date: item.session.session_date,
+                            member_id,
+                            status,
+                            updated_at: new Date().toISOString()
+                        }));
+                        if (rows.length) {
+                            const { error: aErr } = await supabaseClientRef.from('club_attendance').upsert(rows, { onConflict: 'session_date,member_id' });
+                            if (aErr) throw aErr;
+                        }
+                    } else if (item.type === 'upsert_monthly' && item.row) {
+                        const { error } = await supabaseClientRef.from('club_monthly_contributions').upsert(item.row, { onConflict: 'period,member_id' });
+                        if (error) throw error;
+                    } else if (item.type === 'upsert_special_event' && item.event) {
+                        const { error: eErr } = await supabaseClientRef.from('club_special_events').upsert({
+                            id: item.event.id,
+                            title: item.event.title,
+                            mode: item.event.mode,
+                            fixed_amount: item.event.fixedAmount || 0,
+                            goal: item.event.goal || 100000,
+                            closed: Boolean(item.event.closed),
+                            updated_at: new Date().toISOString()
+                        }, { onConflict: 'id' });
+                        if (eErr) throw eErr;
+
+                        const cRows = Object.entries(item.event.contributions || {}).map(([member_id, amount]) => ({
+                            event_id: item.event.id,
+                            member_id,
+                            amount: Number(amount) || 0,
+                            updated_at: new Date().toISOString()
+                        }));
+                        if (cRows.length) {
+                            const { error: cErr } = await supabaseClientRef.from('club_special_contributions').upsert(cRows, { onConflict: 'event_id,member_id' });
+                            if (cErr) throw cErr;
+                        }
+                    } else if (item.type === 'upsert_settings' && item.settings) {
+                        const { error } = await supabaseClientRef.from('club_settings').upsert({
+                            id: 'default',
+                            standard_monthly_fee: item.settings.standard_monthly_fee,
+                            currency: item.settings.currency,
+                            updated_at: new Date().toISOString()
+                        }, { onConflict: 'id' });
+                        if (error) throw error;
+                    }
+                } catch (err) {
+                    console.warn('Échec synchro élément :', item.type, err);
+                    remaining.push(item);
+                }
+            }
+
+            syncQueue = remaining;
+            saveSyncQueue();
+            isSyncing = false;
+            renderSyncIndicator();
+        }
+
+        async function pullFromSupabase() {
+            if (!supabaseClientRef || !navigator.onLine) return false;
+
+            const [
+                { data: membersData, error: mErr },
+                { data: sessionsData, error: sErr },
+                { data: attendanceData, error: aErr },
+                { data: monthlyData, error: moErr },
+                { data: specialEventsData, error: seErr },
+                { data: specialContribsData, error: scErr },
+                { data: settingsData, error: stErr }
+            ] = await Promise.all([
+                supabaseClientRef.from('club_members').select('id, name, club_role, status').order('name'),
+                supabaseClientRef.from('club_sessions').select('session_date, topic'),
+                supabaseClientRef.from('club_attendance').select('session_date, member_id, status'),
+                supabaseClientRef.from('club_monthly_contributions').select('period, member_id, amount'),
+                supabaseClientRef.from('club_special_events').select('id, title, mode, fixed_amount, goal, closed'),
+                supabaseClientRef.from('club_special_contributions').select('event_id, member_id, amount'),
+                supabaseClientRef.from('club_settings').select('standard_monthly_fee, currency').eq('id', 'default').maybeSingle()
+            ]);
+
+            if (mErr || sErr || aErr || moErr || seErr || scErr || stErr) {
+                throw mErr || sErr || aErr || moErr || seErr || scErr || stErr;
+            }
+
+            // N'écraser les données locales que si la base Supabase contient déjà des données
+            const hasRemoteData =
+                (membersData && membersData.length > 0) ||
+                (sessionsData && sessionsData.length > 0) ||
+                (specialEventsData && specialEventsData.length > 0);
+
+            if (!hasRemoteData) return false;
+
+            if (membersData && membersData.length > 0) {
+                state.members = membersData.map(r => ({
+                    id: r.id,
+                    name: r.name,
+                    clubRole: r.club_role || 'Joueur',
+                    status: r.status || 'Actif'
+                }));
+            }
+
+            const mergedSessions = { ...state.sessions };
+            (sessionsData || []).forEach(s => {
+                mergedSessions[s.session_date] = {
+                    topic: s.topic || '',
+                    records: mergedSessions[s.session_date]?.records || {}
+                };
+            });
+            (attendanceData || []).forEach(a => {
+                if (!mergedSessions[a.session_date]) {
+                    mergedSessions[a.session_date] = { topic: '', records: {} };
+                }
+                mergedSessions[a.session_date].records[a.member_id] = a.status;
+            });
+            state.sessions = mergedSessions;
+
+            const mergedMonthly = { ...state.monthlyContributions };
+            (monthlyData || []).forEach(row => {
+                if (!mergedMonthly[row.period]) mergedMonthly[row.period] = {};
+                mergedMonthly[row.period][row.member_id] = Number(row.amount) || 0;
+            });
+            state.monthlyContributions = mergedMonthly;
+
+            if (specialEventsData && specialEventsData.length > 0) {
+                const contribByEvent = {};
+                (specialContribsData || []).forEach(c => {
+                    if (!contribByEvent[c.event_id]) contribByEvent[c.event_id] = {};
+                    contribByEvent[c.event_id][c.member_id] = Number(c.amount) || 0;
+                });
+
+                state.specialEvents = specialEventsData.map(ev => ({
+                    id: ev.id,
+                    title: ev.title,
+                    mode: ev.mode || 'libre',
+                    fixedAmount: Number(ev.fixed_amount) || 0,
+                    goal: Number(ev.goal) || 100000,
+                    closed: Boolean(ev.closed),
+                    contributions: contribByEvent[ev.id] || {}
+                }));
+            }
+
+            if (settingsData) {
+                if (typeof settingsData.standard_monthly_fee === 'number') {
+                    state.standardMonthlyFee = settingsData.standard_monthly_fee;
+                }
+                if (settingsData.currency) {
+                    state.currency = settingsData.currency;
+                }
+            }
+
+            saveState();
+            return true;
+        }
+
+        async function syncWithSupabase(showFeedback = false) {
+            if (!supabaseClientRef) {
+                if (showFeedback) showToast('Client Supabase indisponible — mode localStorage actif.', true);
+                return;
+            }
+            if (!navigator.onLine) {
+                if (showFeedback) showToast('Hors ligne : modifications conservées en localStorage.', true);
+                renderSyncIndicator();
+                return;
+            }
+
+            try {
+                await flushSyncQueue();
+                isSyncing = true;
+                renderSyncIndicator();
+                await pullFromSupabase();
+                isSyncing = false;
+                renderSyncIndicator();
+                renderAll();
+                if (showFeedback) showToast('Synchronisation Supabase + localStorage terminée.');
+            } catch (err) {
+                isSyncing = false;
+                renderSyncIndicator();
+                console.error('Erreur synchronisation Supabase :', err);
+                if (showFeedback) showToast('Synchro locale OK ; vérifier les tables/droits Supabase.', true);
             }
         }
 
@@ -824,6 +1110,13 @@
         function changeCurrency(newCurrency) {
             state.currency = newCurrency;
             saveState();
+            enqueueSync({
+                type: 'upsert_settings',
+                settings: {
+                    standard_monthly_fee: state.standardMonthlyFee,
+                    currency: state.currency
+                }
+            });
             addActivity(`Devise changée en ${newCurrency}.`);
             renderAll();
         }
@@ -880,7 +1173,7 @@
             const tbody = document.getElementById('membersTableBody');
             if (!tbody) return;
 
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
+            const perms = getActivePermissions();
             const addBtn = document.getElementById('btnAddMember');
             if (addBtn) {
                 addBtn.disabled = !perms.canManageMembers;
@@ -937,7 +1230,7 @@
         }
 
         function openMemberModal(memberId = null) {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
+            const perms = getActivePermissions();
             if (!perms.canManageMembers) {
                 showToast('Votre rôle actuel ne permet pas de modifier les membres.', true);
                 return;
@@ -975,7 +1268,7 @@
 
         function saveMemberFromModal(event) {
             event.preventDefault();
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
+            const perms = getActivePermissions();
             if (!perms.canManageMembers) {
                 showToast('Action non autorisée pour ce rôle.', true);
                 return;
@@ -991,27 +1284,42 @@
                 return;
             }
 
+            let memberObj;
             if (idInput) {
                 const idx = state.members.findIndex(m => m.id === idInput);
                 if (idx !== -1) {
-                    state.members[idx] = { ...state.members[idx], name, clubRole, status };
+                    memberObj = { ...state.members[idx], name, clubRole, status };
+                    state.members[idx] = memberObj;
                     addActivity(`Membre modifié : ${name} (${clubRole}, ${status}).`);
                     showToast('Membre mis à jour.');
                 }
             } else {
                 const newId = 'm-' + Date.now();
-                state.members.push({ id: newId, name, clubRole, status });
+                memberObj = { id: newId, name, clubRole, status };
+                state.members.push(memberObj);
                 addActivity(`Nouveau membre ajouté : ${name} (${clubRole}).`);
                 showToast('Nouveau membre enregistré.');
             }
 
             saveState();
+            if (memberObj) {
+                enqueueSync({
+                    type: 'upsert_member',
+                    payload: {
+                        id: memberObj.id,
+                        name: memberObj.name,
+                        club_role: memberObj.clubRole,
+                        status: memberObj.status,
+                        updated_at: new Date().toISOString()
+                    }
+                });
+            }
             closeMemberModal();
             renderAll();
         }
 
         function deleteMember(memberId) {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
+            const perms = getActivePermissions();
             if (!perms.canManageMembers) {
                 showToast('Action non autorisée pour ce rôle.', true);
                 return;
@@ -1020,6 +1328,7 @@
             if (!member) return;
             state.members = state.members.filter(m => m.id !== memberId);
             saveState();
+            enqueueSync({ type: 'delete_member', id: memberId });
             addActivity(`Membre retiré : ${member.name}.`);
             showToast(`${member.name} a été retiré de la liste.`);
             renderAll();
@@ -1055,7 +1364,7 @@
         }
 
         function updateSessionTopic(topic) {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
+            const perms = getActivePermissions();
             if (!perms.canManageAttendance) {
                 showToast('Votre rôle actuel ne permet pas de modifier la séance.', true);
                 renderAttendanceSection();
@@ -1064,11 +1373,19 @@
             ensureSessionExists(state.currentSessionDate);
             state.sessions[state.currentSessionDate].topic = topic.trim();
             saveState();
+            enqueueSync({
+                type: 'upsert_session',
+                session: {
+                    session_date: state.currentSessionDate,
+                    topic: state.sessions[state.currentSessionDate].topic,
+                    records: state.sessions[state.currentSessionDate].records
+                }
+            });
             addActivity(`Thème de séance mis à jour (${state.currentSessionDate}).`);
         }
 
         function setMemberAttendanceStatus(memberId, newStatus) {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
+            const perms = getActivePermissions();
             if (!perms.canManageAttendance) {
                 showToast('Votre rôle actuel ne permet pas de pointer les présences.', true);
                 return;
@@ -1076,6 +1393,14 @@
             ensureSessionExists(state.currentSessionDate);
             state.sessions[state.currentSessionDate].records[memberId] = newStatus;
             saveState();
+            enqueueSync({
+                type: 'upsert_session',
+                session: {
+                    session_date: state.currentSessionDate,
+                    topic: state.sessions[state.currentSessionDate].topic || '',
+                    records: state.sessions[state.currentSessionDate].records
+                }
+            });
             const member = state.members.find(m => m.id === memberId);
             if (member) {
                 addActivity(`Présence (${state.currentSessionDate}) : ${member.name} → ${newStatus}.`);
@@ -1086,7 +1411,7 @@
 
         function renderAttendanceSection() {
             ensureSessionExists(state.currentSessionDate);
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
+            const perms = getActivePermissions();
 
             const dateInput = document.getElementById('sessionDateInput');
             const weekdayLabel = document.getElementById('sessionWeekdayLabel');
@@ -1206,7 +1531,7 @@
         }
 
         function updateStandardMonthlyFee(val) {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
+            const perms = getActivePermissions();
             if (!perms.canManageFinance) {
                 showToast('Votre rôle actuel ne permet pas de modifier le tarif mensuel.', true);
                 renderMonthlySection();
@@ -1215,6 +1540,13 @@
             const parsed = Math.max(0, Number(val) || 0);
             state.standardMonthlyFee = parsed;
             saveState();
+            enqueueSync({
+                type: 'upsert_settings',
+                settings: {
+                    standard_monthly_fee: state.standardMonthlyFee,
+                    currency: state.currency
+                }
+            });
             addActivity(`Cotisation mensuelle standard définie à ${formatMoney(parsed)}.`);
             renderMonthlySection();
         }
@@ -1226,7 +1558,7 @@
         }
 
         function markFullMonthlyPayment(memberId) {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
+            const perms = getActivePermissions();
             if (!perms.canManageFinance) {
                 showToast('Votre rôle actuel ne permet pas de valider les paiements.', true);
                 return;
@@ -1234,13 +1566,22 @@
             ensureMonthExists(state.currentMonth);
             state.monthlyContributions[state.currentMonth][memberId] = state.standardMonthlyFee;
             saveState();
+            enqueueSync({
+                type: 'upsert_monthly',
+                row: {
+                    period: state.currentMonth,
+                    member_id: memberId,
+                    amount: state.standardMonthlyFee,
+                    updated_at: new Date().toISOString()
+                }
+            });
             const member = state.members.find(m => m.id === memberId);
             addActivity(`Cotisation ${state.currentMonth} soldée pour ${member ? member.name : 'membre'} (${formatMoney(state.standardMonthlyFee)}).`);
             renderAll();
         }
 
         function setPartialMonthlyPayment(memberId, rawVal) {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
+            const perms = getActivePermissions();
             if (!perms.canManageFinance) {
                 showToast('Votre rôle actuel ne permet pas de modifier les paiements.', true);
                 renderMonthlySection();
@@ -1250,6 +1591,15 @@
             const amount = Math.max(0, Number(rawVal) || 0);
             state.monthlyContributions[state.currentMonth][memberId] = amount;
             saveState();
+            enqueueSync({
+                type: 'upsert_monthly',
+                row: {
+                    period: state.currentMonth,
+                    member_id: memberId,
+                    amount,
+                    updated_at: new Date().toISOString()
+                }
+            });
             const member = state.members.find(m => m.id === memberId);
             addActivity(`Montant mensuel (${state.currentMonth}) mis à jour pour ${member ? member.name : 'membre'} : ${formatMoney(amount)}.`);
             renderHeaderBalance();
@@ -1296,7 +1646,7 @@
 
         function renderMonthlySummaryAndRows() {
             ensureMonthExists(state.currentMonth);
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
+            const perms = getActivePermissions();
             const monthMap = state.monthlyContributions[state.currentMonth] || {};
             const yearStr = (state.currentMonth || '2026-01').split('-')[0];
             const fee = Number(state.standardMonthlyFee) || 0;
@@ -1385,7 +1735,7 @@
         }
 
         function renderMonthlySection() {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
+            const perms = getActivePermissions();
             const periodInput = document.getElementById('monthlyPeriodInput');
             const feeInput = document.getElementById('monthlyFeeInput');
             const unpaidBtn = document.getElementById('toggleUnpaidOnlyBtn');
@@ -1407,7 +1757,7 @@
         }
 
         function openSpecialEventModal() {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
+            const perms = getActivePermissions();
             if (!perms.canManageFinance) {
                 showToast('Votre rôle actuel ne permet pas de créer un événement spécial.', true);
                 return;
@@ -1434,7 +1784,7 @@
 
         function createSpecialEvent(event) {
             event.preventDefault();
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
+            const perms = getActivePermissions();
             if (!perms.canManageFinance) {
                 showToast('Action non autorisée pour ce rôle.', true);
                 return;
@@ -1455,7 +1805,7 @@
                 initContribs[m.id] = 0;
             });
 
-            state.specialEvents.unshift({
+            const newEvent = {
                 id: newId,
                 title,
                 mode,
@@ -1463,9 +1813,12 @@
                 goal,
                 closed: false,
                 contributions: initContribs
-            });
+            };
+
+            state.specialEvents.unshift(newEvent);
             state.selectedSpecialEventId = newId;
             saveState();
+            enqueueSync({ type: 'upsert_special_event', event: newEvent });
             closeSpecialEventModal();
             addActivity(`Événement spécial créé : ${title} (${mode === 'fixe' ? 'fixe' : 'libre'}).`);
             showToast('Événement spécial créé.');
@@ -1479,7 +1832,7 @@
         }
 
         function toggleCloseSpecialEvent(eventId) {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
+            const perms = getActivePermissions();
             if (!perms.canManageFinance) {
                 showToast('Action non autorisée pour ce rôle.', true);
                 return;
@@ -1488,12 +1841,13 @@
             if (!ev) return;
             ev.closed = !ev.closed;
             saveState();
+            enqueueSync({ type: 'upsert_special_event', event: ev });
             addActivity(`${ev.closed ? 'Clôture' : 'Réouverture'} de l'événement : ${ev.title}.`);
             renderSpecialSection();
         }
 
         function setSpecialMemberContribution(eventId, memberId, rawVal) {
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
+            const perms = getActivePermissions();
             if (!perms.canManageFinance) {
                 showToast('Action non autorisée pour ce rôle.', true);
                 return;
@@ -1503,6 +1857,7 @@
             const amount = Math.max(0, Number(rawVal) || 0);
             ev.contributions[memberId] = amount;
             saveState();
+            enqueueSync({ type: 'upsert_special_event', event: ev });
             const member = state.members.find(m => m.id === memberId);
             addActivity(`Contribution "${ev.title}" (${member ? member.name : 'membre'}) : ${formatMoney(amount)}.`);
             renderHeaderBalance();
@@ -1513,7 +1868,7 @@
         function renderSpecialSection() {
             const grid = document.getElementById('specialEventsGrid');
             const detailBox = document.getElementById('specialEventDetailBox');
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
+            const perms = getActivePermissions();
 
             const createBtn = document.getElementById('btnNewSpecialEvent');
             if (createBtn) {
@@ -1746,7 +2101,7 @@
             state = getDefaultState();
             saveState();
             closeResetModal();
-            showToast('Données réinitialisées.');
+            showToast('Données réinitialisées en local.');
             renderAll();
         }
 
@@ -1760,6 +2115,7 @@
         function renderAll() {
             applyTheme();
             renderHeaderBalance();
+            renderSyncIndicator();
 
             const currencySel = document.getElementById('currencySelect');
             if (currencySel) currencySel.value = state.currency;
@@ -1767,10 +2123,13 @@
             const roleSel = document.getElementById('roleSelect');
             if (roleSel) roleSel.value = state.role;
 
-            const perms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
+            const perms = getActivePermissions();
             const permsText = document.getElementById('rolePermissionsText');
             if (permsText) {
-                permsText.textContent = `${state.role} : ${perms.label}`;
+                const authSuffix = authSessionContext
+                    ? ` (Compte : ${authSessionContext.roleLabel})`
+                    : '';
+                permsText.textContent = `${state.role} : ${perms.label}${authSuffix}`;
             }
 
             document.querySelectorAll('.currency-label').forEach(el => {
@@ -1808,24 +2167,48 @@
             }
         };
 
-        // Rendu initial de l'UI puis vérification de session unique (sans boucle)
+        window.addEventListener('online', () => {
+            renderSyncIndicator();
+            flushSyncQueue();
+        });
+        window.addEventListener('offline', () => {
+            renderSyncIndicator();
+        });
+
+        // Enregistrement du Service Worker pour installation PWA (PC & téléphone)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+
+        // Rendu local immédiat + garde auth unique + synchronisation Supabase
         document.addEventListener('DOMContentLoaded', async () => {
             renderAll();
             const loader = document.getElementById('authGuardLoader');
             try {
-                const mod = await import('./assets/auth-guard.js');
-                window.__associagestSignOut = mod.signOutAndRedirect;
-                const authData = await mod.requireAuthenticatedProfile({ requireBureauAdmin: false });
+                const [{ supabase }, guardMod] = await Promise.all([
+                    import('./assets/supabase-client.js'),
+                    import('./assets/auth-guard.js')
+                ]);
+                supabaseClientRef = supabase;
+                window.__associagestSignOut = guardMod.signOutAndRedirect;
+
+                const authData = await guardMod.requireAuthenticatedProfile({ requireBureauAdmin: false });
                 if (!authData) return;
 
+                authSessionContext = authData;
                 const badge = document.getElementById('connectedUserBadge');
                 if (badge) {
                     const displayName = authData.profile.full_name || authData.user.email || 'Compte';
                     badge.textContent = `${displayName} · ${authData.roleLabel}`;
                     badge.classList.remove('hidden');
                 }
+
+                renderAll();
+                await syncWithSupabase(false);
             } catch (err) {
-                console.error('Vérification auth-guard :', err);
+                console.error('Initialisation auth / synchro :', err);
             } finally {
                 if (loader) loader.classList.add('hidden');
             }
