@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Créer un compte — AssociaGest</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
+  <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 shadow-xl">
+    <div>
+      <h1 class="text-xl font-bold">Créer un compte</h1>
+      <p class="text-xs text-slate-400 mt-1">Inscription à l'espace AssociaGest</p>
+    </div>
+
+    <div id="signup-alert" class="hidden rounded-xl p-3 text-xs border"></div>
+
+    <form id="signup-form" class="space-y-4">
+      <div>
+        <label for="signup-fullname" class="block text-xs text-slate-400 mb-1">Nom complet</label>
+        <input id="signup-fullname" type="text" required placeholder="Ex: Jean Dupont"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-emerald-500" />
+      </div>
+      <div>
+        <label for="signup-email" class="block text-xs text-slate-400 mb-1">Adresse e-mail</label>
+        <input id="signup-email" type="email" required
+          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-emerald-500" />
+      </div>
+      <div>
+        <label for="signup-password" class="block text-xs text-slate-400 mb-1">Mot de passe (6 caractères min.)</label>
+        <input id="signup-password" type="password" minlength="6" required
+          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-emerald-500" />
+      </div>
+      <div>
+        <label for="signup-password-confirm" class="block text-xs text-slate-400 mb-1">Confirmer le mot de passe</label>
+        <input id="signup-password-confirm" type="password" minlength="6" required
+          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm focus:outline-none focus:border-emerald-500" />
+      </div>
+      <button type="submit"
+        class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
+        Créer mon compte
+      </button>
+    </form>
+
+    <div class="pt-2 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+      <a href="login.html" class="hover:text-emerald-400 transition">Déjà un compte ? Se connecter</a>
+      <a href="reset-password.html" class="hover:text-emerald-400 transition">Mot de passe oublié ?</a>
+    </div>
+  </div>
+
+  <script type="module">
+    import { supabase } from "./assets/supabase-client.js";
+
+    const alertBox = document.getElementById("signup-alert");
+
+    function showAlert(message, isError = true) {
+      alertBox.textContent = message;
+      alertBox.className = isError
+        ? "rounded-xl p-3 text-xs border bg-rose-500/15 border-rose-500/30 text-rose-300"
+        : "rounded-xl p-3 text-xs border bg-emerald-500/15 border-emerald-500/30 text-emerald-300";
+      alertBox.classList.remove("hidden");
+    }
+
+    document.getElementById("signup-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      alertBox.classList.add("hidden");
+
+      const fullName = document.getElementById("signup-fullname").value.trim();
+      const email = document.getElementById("signup-email").value.trim();
+      const password = document.getElementById("signup-password").value;
+      const confirmPassword = document.getElementById("signup-password-confirm").value;
+
+      if (password !== confirmPassword) {
+        showAlert("Les deux mots de passe ne correspondent pas.", true);
+        return;
+      }
+
+      const redirectUrl = `${window.location.origin}/login.html`;
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: fullName },
+          emailRedirectTo: redirectUrl,
+        },
+      });
+
+      if (error) {
+        showAlert(error.message, true);
+        return;
+      }
+
+      if (data.session) {
+        window.location.replace("index.html");
+      } else {
+        showAlert(
+          "Compte créé. Vérifiez votre boîte e-mail pour confirmer l'adresse avant de vous connecter.",
+          false
+        );
+      }
+    });
+  </script>
+</body>
+</html>
