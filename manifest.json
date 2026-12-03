@@ -1,0 +1,19 @@
+{
+  "name": "AssociaGest — Gestion de Club Sportif",
+  "short_name": "AssociaGest",
+  "description": "Membres, présences par séance, cotisations mensuelles et contributions spéciales.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/svgs/solid/shield-halved.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
