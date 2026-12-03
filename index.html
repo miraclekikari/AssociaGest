@@ -111,17 +111,19 @@
                     </button>
 
                     <!-- Sélecteur de rôle actif du bureau -->
-                    <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5">
-                        <i class="fa-solid fa-user-tie text-xs text-indigo-600 dark:text-indigo-400"></i>
-                        <label for="roleSelect" class="sr-only">Rôle actif</label>
-                        <select id="roleSelect" onchange="changeRole(this.value)" class="bg-transparent text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer">
-                            <option value="Admin">Admin</option>
-                            <option value="Président">Président</option>
-                            <option value="Vice-président">Vice-président</option>
-                            <option value="Secrétaire">Secrétaire</option>
-                            <option value="Trésorier">Trésorier</option>
-                        </select>
-                    </div>
+                    <!-- Remplacer le bloc <select id="roleSelect"> dans le header par : -->
+<div id="roleControlContainer" class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5">
+    <i class="fa-solid fa-user-tie text-xs text-indigo-600 dark:text-indigo-400"></i>
+    <span id="lockedRoleBadge" class="hidden text-xs sm:text-sm font-bold text-indigo-700 dark:text-indigo-300"></span>
+    <label for="roleSelect" class="sr-only">Rôle actif</label>
+    <select id="roleSelect" onchange="changeRole(this.value)" class="bg-transparent text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer">
+        <option value="Admin">Admin</option>
+        <option value="Président">Président</option>
+        <option value="Vice-président">Vice-président</option>
+        <option value="Secrétaire">Secrétaire</option>
+        <option value="Trésorier">Trésorier</option>
+    </select>
+</div>
 
                     <!-- Bouton bascule Thème Clair / Sombre -->
                     <button type="button" id="themeToggleBtn" onclick="toggleTheme()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer" title="Basculer entre thème clair et sombre">
@@ -567,26 +569,39 @@
         let supabaseClientRef = null;
         let isSyncing = false;
 
-        function applyAuthenticatedRoleLock() {
+       function applyAuthenticatedRoleLock() {
             const roleSel = document.getElementById('roleSelect');
-            if (!roleSel) return;
+            const lockedBadge = document.getElementById('lockedRoleBadge');
+            const hasProfile = Boolean(authSessionContext && authSessionContext.profile);
 
-            if (authSessionContext && authSessionContext.profile) {
-                const mappedRole = SUPABASE_TO_UI_ROLE[String(authSessionContext.profile.role || '').toLowerCase()];
-                if (mappedRole) {
-                    state.role = mappedRole;
-                    saveState();
+            if (hasProfile) {
+                const rawRole = String(authSessionContext.profile.role || '').trim().toLowerCase();
+                const mappedRole = SUPABASE_TO_UI_ROLE[rawRole] || authSessionContext.roleLabel || state.role;
+                state.role = mappedRole;
+                saveState();
+
+                if (roleSel) {
+                    roleSel.value = state.role;
+                    roleSel.disabled = true;
+                    roleSel.classList.add('hidden');
                 }
-                roleSel.value = state.role;
-                roleSel.disabled = true;
-                roleSel.title = `Rôle verrouillé par votre profil : ${authSessionContext.roleLabel}`;
-                roleSel.classList.add('opacity-75', 'cursor-not-allowed');
+                if (lockedBadge) {
+                    lockedBadge.textContent = state.role;
+                    lockedBadge.title = 'Rôle défini par votre profil Supabase (non modifiable)';
+                    lockedBadge.classList.remove('hidden');
+                }
             } else {
-                roleSel.disabled = false;
-                roleSel.classList.remove('opacity-75', 'cursor-not-allowed');
+                if (roleSel) {
+                    roleSel.value = state.role;
+                    roleSel.disabled = false;
+                    roleSel.classList.remove('hidden');
+                }
+                if (lockedBadge) {
+                    lockedBadge.classList.add('hidden');
+                    lockedBadge.textContent = '';
+                }
             }
         }
-
         function getActivePermissions() {
             const uiPerms = ROLE_PERMISSIONS[state.role] || ROLE_PERMISSIONS['Admin'];
             if (!authSessionContext || !authSessionContext.permissions) {
