@@ -14,9 +14,17 @@ export const ROLE_LABELS = {
 };
 
 export async function requireAuthenticatedProfile({ requireBureauAdmin = false } = {}) {
-  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  const {
+    data: { session },
+    error: sessionError,
+  } = await supabase.auth.getSession();
 
-  if (sessionError || !session) {
+  if (sessionError) {
+    console.error("Erreur récupération session Supabase :", sessionError);
+    return null;
+  }
+
+  if (!session) {
     const currentFile = window.location.pathname.split("/").pop() || "index.html";
     if (currentFile !== "login.html") {
       window.location.replace(`login.html?next=${encodeURIComponent(currentFile)}`);
@@ -31,25 +39,34 @@ export async function requireAuthenticatedProfile({ requireBureauAdmin = false }
     .maybeSingle();
 
   if (profileError) {
-    console.error("Erreur lecture profil :", profileError);
+    console.error("Erreur lecture profil dans public.profiles :", profileError);
     return null;
   }
 
   if (!profile) {
     console.warn("Aucun profil trouvé dans public.profiles pour l'utilisateur :", session.user.id);
     await supabase.auth.signOut();
-    window.location.replace("login.html?error=missing_profile");
+    const currentFile = window.location.pathname.split("/").pop() || "index.html";
+    if (currentFile !== "login.html") {
+      window.location.replace("login.html?error=missing_profile");
+    }
     return null;
   }
 
   if (!profile.is_active) {
     await supabase.auth.signOut();
-    window.location.replace("login.html?error=inactive");
+    const currentFile = window.location.pathname.split("/").pop() || "index.html";
+    if (currentFile !== "login.html") {
+      window.location.replace("login.html?error=inactive");
+    }
     return null;
   }
 
   if (requireBureauAdmin && !FULL_ACCESS_ROLES.includes(profile.role)) {
-    window.location.replace("index.html?error=forbidden_bureau");
+    const currentFile = window.location.pathname.split("/").pop() || "index.html";
+    if (currentFile !== "index.html") {
+      window.location.replace("index.html?error=forbidden_bureau");
+    }
     return null;
   }
 
